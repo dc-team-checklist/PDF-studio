@@ -1193,9 +1193,9 @@ async function openRecent(r) {
 }
 
 /* ---------- tabs ---------- */
-const DOC_FIELDS = ['pdf', 'bytes', 'name', 'handle', 'vps', 'annots', 'undo', 'redo', 'textIdx', 'dirty', 'segs', 'outline', 'bmDirty', 'removedRefs', 'zoomMode', 'sel'];
+const DOC_FIELDS = ['pdf', 'bytes', 'name', 'handle', 'vps', 'annots', 'undo', 'redo', 'textIdx', 'dirty', 'segs', 'outline', 'bmDirty', 'removedRefs', 'zoomMode', 'sel', 'prefs'];
 const TABS = []; let curTab = null, tabSeq = 1;
-const blankDoc = () => ({ pdf: null, bytes: null, name: '', handle: null, vps: [], annots: [], undo: [], redo: [], textIdx: null, dirty: false, segs: [], outline: [], bmDirty: false, removedRefs: [], zoomMode: $('#vZoom').value || '1.25', sel: null });
+const blankDoc = () => ({ pdf: null, bytes: null, name: '', handle: null, vps: [], annots: [], undo: [], redo: [], textIdx: null, dirty: false, segs: [], outline: [], bmDirty: false, removedRefs: [], zoomMode: $('#vZoom').value || '1.25', sel: null, prefs: {} });
 function stashTab() { if (!curTab) return; DOC_FIELDS.forEach(f => curTab[f] = V[f]); curTab.scrollTop = $('#vPages').scrollTop; }
 function renderTabs() {
   const bar = $('#vTabs'); bar.innerHTML = '';
@@ -1244,7 +1244,7 @@ function afterDocLoaded(scrollTop) {
   $('#vPages').scrollTop = scrollTop || 0; $('#vPage').value = currentPage() + 1;
   $('#vSearchRes').innerHTML = ''; $('#vSearchInfo').textContent = ''; $('#vSearchRedact').style.display = 'none';
   if ($('#vThumbPanel').classList.contains('show')) buildThumbs();
-  renderBookmarks(); renderComments(); renderTabs(); updateRedactInfo();
+  renderBookmarks(); renderComments(); renderTabs(); updateRedactInfo(); applyPrefs(V.tool);
 }
 async function openInViewer(file, bytes, handle) {
   if (handle) for (const t of TABS) { const h = t === curTab ? V.handle : t.handle; try { if (h && await h.isSameEntry(handle)) { go('view'); activateTab(t); return; } } catch (e) { } }
@@ -1512,8 +1512,23 @@ function setTool(t) {
   $('#vFieldBtn').classList.toggle('on', t === 'field');
   V.els.forEach(({ overlay }) => overlay.className = 'overlay t-' + t);
   if (t === 'edit' && V.pdf) { feLoad(true); for (const k of V.rendered.keys()) paintOutlines(k); } else if (prevTool === 'edit') V.els.forEach((_, k) => paintOutlines(k));
-  updateEditHint();
+  applyPrefs(t); updateEditHint();
   if (['highlight', 'underline', 'strike'].includes(t) && V.pdf) { const c = currentPage(); for (let k = Math.max(0, c - 1); k <= Math.min(V.vps.length - 1, c + 2); k++) pageSegs(k); }
+}
+/* each drawing tool keeps its own colour / size / font for as long as that PDF stays open */
+const PREF_TOOLS = ['text', 'draw', 'highlight', 'underline', 'strike', 'rect', 'ellipse', 'line', 'arrow'];
+const PREF_DEFAULT = { color: $('#vColor').value, size: $('#vSize').value, font: $('#vFont').value, bold: false, italic: false };
+function rememberPrefs() {
+  let t = V.tool;
+  if (t === 'select' && V.sel) { const [a] = findAnn(V.sel.id); if (a) t = a.type === 'ink' ? 'draw' : a.type === 'tmark' ? a.kind : a.type === 'line' && a.arrow ? 'arrow' : a.type; }
+  if (!PREF_TOOLS.includes(t)) return;
+  (V.prefs || (V.prefs = {}))[t] = { color: $('#vColor').value, size: $('#vSize').value, font: $('#vFont').value, bold: !!V.bold, italic: !!V.italic };
+}
+function applyPrefs(t) {
+  if (!PREF_TOOLS.includes(t)) return;
+  const p = (V.prefs && V.prefs[t]) || PREF_DEFAULT;
+  if (![...$('#vSize').options].some(o => o.value === p.size)) $('#vSize').append(el('option', { value: p.size }, p.size));
+  $('#vColor').value = p.color; $('#vSize').value = p.size; $('#vFont').value = p.font; V.bold = p.bold; V.italic = p.italic; syncBI();
 }
 function ptIn(e, i) { const r = V.els[i].overlay.getBoundingClientRect(); return { x: (e.clientX - r.left) / V.scale, y: (e.clientY - r.top) / V.scale }; }
 function updateRedactInfo() {
@@ -1724,7 +1739,7 @@ function makeEditAnn(i, seg) {
   const fst = fontStyleOf(seg.font, seg.family, seg.page), size = Math.round(seg.fs * 10) / 10, fd = fePick(fst.pdfName, fst.bold, fst.italic);
   return { id: annId++, type: 'text', segKey: seg.key, x: seg.x, y: seg.base - 0.93 * size, size, color: '#000000', font: fst.font, bold: fst.bold, italic: fst.italic, text: seg.text, origText: seg.text,
     pdfName: fst.pdfName, fdFam: fd ? fd.family : null, fontMode: fd ? 'orig' : 'std', align: 'left', box: { x: seg.x, w: seg.w },
-    cover: { x: seg.x - 1, y: seg.top - 0.5, w: seg.w + 2, h: seg.bot - seg.top + 1, bg: '#ffffff' } };
+    cover: { x: seg.x - 1, y: Math.min(seg.top, seg.base - 0.8 * seg.fs) - 0.5, w: seg.w + 2, h: Math.max(seg.bot, seg.base + 0.27 * seg.fs) - Math.min(seg.top, seg.base - 0.8 * seg.fs) + 1, bg: '#ffffff' } };
 }
 function patchColors(a, i, c) {
   a.color = c.fg; a.cover.bg = c.bg; const o = V.els[i] && V.els[i].overlay; if (!o) return;
@@ -2040,6 +2055,8 @@ $('#vColor').addEventListener('input', e => restyleSel('color', e.target.value))
 function syncBI() { $('#vBold').classList.toggle('on', !!V.bold); $('#vItalic').classList.toggle('on', !!V.italic); }
 $('#vBold').onclick = () => { const [a] = V.sel ? findAnn(V.sel.id) : [null]; V.bold = a && a.type === 'text' ? !a.bold : !V.bold; restyleSel('bold', V.bold); syncBI(); };
 $('#vItalic').onclick = () => { const [a] = V.sel ? findAnn(V.sel.id) : [null]; V.italic = a && a.type === 'text' ? !a.italic : !V.italic; restyleSel('italic', V.italic); syncBI(); };
+$('#vColor').addEventListener('input', rememberPrefs); ['#vSize', '#vFont'].forEach(id => $(id).addEventListener('change', rememberPrefs));
+['#vBold', '#vItalic'].forEach(id => $(id).addEventListener('click', rememberPrefs));
 
 /* ---------- sticky-note comments ---------- */
 function commentAuthor() { try { return localStorage.getItem('pdfstudio.author') || ''; } catch (e) { return ''; } }
@@ -2366,15 +2383,9 @@ async function applyRedactions(bytes, red) {
           if (!hitBox(Math.min(...xs) - fs, Math.max(...xs) + fs, Math.min(...ys) - W, Math.max(...ys) + W)) pieces.push({ text: it.str, x: m[4], y: vp.height - m[5], size: fs, width: W, angle: Math.atan2(-m[1], m[0]) * 180 / Math.PI });
           continue;
         }
-        measCtx.font = `100px ${FONT_CSS.Helvetica}`; const tot = measCtx.measureText(it.str).width || 1; const top = m[5] - fs * 0.85, bot = m[5] + fs * 0.2;
-        let run = '', rx = 0, prevEnd = 0;
-        const flush = endX => { if (run.trim()) pieces.push({ text: run, x: rx, y: vp.height - m[5], size: fs, width: endX - rx }); run = ''; };
-        for (let q = 0; q < it.str.length; q++) {
-          const x0 = m[4] + measCtx.measureText(it.str.slice(0, q)).width / tot * W, x1 = m[4] + measCtx.measureText(it.str.slice(0, q + 1)).width / tot * W;
-          if (hitBox(x0, x1, top, bot)) { flush(x0); continue; }
-          if (!run) rx = x0; run += it.str[q]; prevEnd = x1;
-        }
-        flush(prevEnd);
+        // never guess where each letter sits: if a box touches this run of text, leave the whole run out of the hidden text layer
+        const top = m[5] - fs * 0.85, bot = m[5] + fs * 0.2;
+        if (!hitBox(m[4], m[4] + W, top, bot)) pieces.push({ text: it.str, x: m[4], y: vp.height - m[5], size: fs, width: W });
       }
       const oldRef = doc.getPage(i).ref;
       const np = doc.insertPage(i, [vp.width, vp.height]); np.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
@@ -2620,7 +2631,13 @@ $('#vSearchGo').onclick = doSearch;
 $('#vSearchQ').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
 $('#vRedactAll').onclick = () => guarded(async () => {
   const q = $('#vSearchQ').value.trim(); if (!q) return; let n = 0; const add = [];
-  for (let i = 0; i < V.vps.length; i++) { await pageSegs(i); for (const r of findTextRects(i, q)) add.push([i, r]); }
+  const idx = await buildTextIndex(), needle = q.replace(/\s+/g, ' ').toLowerCase(), missed = [];
+  for (let i = 0; i < V.vps.length; i++) {
+    await pageSegs(i); const rects = findTextRects(i, q); for (const r of rects) add.push([i, r]);
+    const found = idx[i].replace(/\s+/g, ' ').toLowerCase().split(needle).length - 1;
+    if (found > rects.length) missed.push(i + 1);
+  }
+  if (missed.length) alert(`Not everything could be marked automatically.\n\nCheck page(s) ${missed.join(', ')} and draw redaction boxes by hand over any “${q}” that is still uncovered.`);
   if (!add.length) return toast('No matches found in the page text.', true);
   snapshot(); for (const [i, r] of add) { V.annots[i].push({ id: annId++, type: 'redact', ...r }); n++; }
   V.annots.forEach((_, i) => renderAnnots(i)); updateRedactInfo();
@@ -2798,6 +2815,9 @@ $('#oSave').onclick = () => guarded(async () => {
   if (!O.items.length) throw new Error('There are no pages left.');
   const { PDFDocument, degrees } = PDFLib; const out = await PDFDocument.create();
   const libDocs = []; for (let d = 0; d < O.docs.length; d++) if (O.items.some(x => x.doc === d && !x.blank && !x.img) || d === 0) libDocs[d] = await openPdfLib(O.docs[d].bytes);
+  const rounds = new Map(), seen = new Map(), copied = new Map();
+  for (const it of O.items) { if (it.blank || it.img) continue; const id = it.doc + ':' + it.page, r = seen.get(id) || 0; seen.set(id, r + 1); const key = it.doc + '/' + r; if (!rounds.has(key)) rounds.set(key, []); rounds.get(key).push(it); }
+  for (const list of rounds.values()) { const src = libDocs[list[0].doc]; const pages = await out.copyPages(src, list.map(x => x.page)); list.forEach((x, k) => copied.set(x, pages[k])); }
   for (const it of O.items) {
     let page;
     if (it.img) {
@@ -2812,11 +2832,45 @@ $('#oSave').onclick = () => guarded(async () => {
       let size = [595.28, 841.89];
       if (it.like) { const p = libDocs[it.like.doc].getPage(it.like.page); const { width, height } = p.getSize(); size = (p.getRotation().angle % 180) ? [height, width] : [width, height]; }
       page = out.addPage(size);
-    } else { [page] = await out.copyPages(libDocs[it.doc], [it.page]); out.addPage(page); }
+    } else { page = copied.get(it); out.addPage(page); }
     page.setRotation(degrees((page.getRotation().angle + it.rot) % 360));
   }
+  for (const list of rounds.values()) keepFields(out, list.map(x => copied.get(x)), libDocs[list[0].doc]);
   download(await out.save(), baseName(O.docs[0].name) + '-organized.pdf'); toast('Saved.');
 }, 'Saving…');
+
+/* copyPages brings the form boxes across but not the form itself: re-register the fields so they stay fillable */
+function keepFields(out, pages, src) {
+  const L = PDFLib, ctx = out.context, N = n => L.PDFName.of(n);
+  const acro = src.catalog.lookupMaybe(N('AcroForm'), L.PDFDict); if (!acro) return;
+  const live = new Set(), roots = new Map();
+  for (const page of pages) {
+    const annots = page.node.Annots(); if (!annots) continue;
+    for (let j = 0; j < annots.size(); j++) {
+      let ref = annots.get(j); if (!(ref instanceof L.PDFRef)) continue;
+      let d = ctx.lookup(ref); if (!(d instanceof L.PDFDict) || d.get(N('Subtype')) !== N('Widget')) continue;
+      live.add(ref.tag);
+      while (d.get(N('Parent')) instanceof L.PDFRef) { ref = d.get(N('Parent')); live.add(ref.tag); d = ctx.lookup(ref, L.PDFDict); }
+      roots.set(ref.tag, ref);
+    }
+  }
+  if (!roots.size) return;
+  const prune = d => { const kids = d.lookupMaybe(N('Kids'), L.PDFArray); if (!kids) return; for (let j = kids.size() - 1; j >= 0; j--) { const k = kids.get(j); if (!live.has(k.tag)) kids.remove(j); else prune(ctx.lookup(k, L.PDFDict)); } };
+  const form = out.catalog.getOrCreateAcroForm(); const nameOf = d => { const t = d.lookup(N('T')); return t && t.decodeText ? t.decodeText() : ''; };
+  const used = new Set(form.getFields().map(([f]) => nameOf(f.dict)));
+  for (const ref of roots.values()) {
+    const d = ctx.lookup(ref, L.PDFDict); prune(d);
+    const base = nameOf(d) || 'Field'; let name = base, n = 2; while (used.has(name)) name = base + '_' + n++;
+    used.add(name); d.set(N('T'), L.PDFHexString.fromText(name)); form.addField(ref);
+  }
+  // shared fonts and default text style used when a field is filled in later
+  const copier = L.PDFObjectCopier.for(src.context, ctx);
+  const da = acro.lookup(N('DA')); if (da && !form.dict.has(N('DA'))) form.dict.set(N('DA'), copier.copy(da));
+  const dr = acro.lookupMaybe(N('DR'), L.PDFDict); if (!dr) return;
+  if (!form.dict.has(N('DR'))) { form.dict.set(N('DR'), copier.copy(dr)); return; }
+  const from = dr.lookupMaybe(N('Font'), L.PDFDict), to = form.dict.lookup(N('DR'), L.PDFDict).lookupMaybe(N('Font'), L.PDFDict);
+  if (from && to) for (const [k, v] of from.entries()) if (!to.has(k)) to.set(k, copier.copy(v));
+}
 
 /* ================= MERGE ================= */
 const M = [];
@@ -2874,7 +2928,7 @@ $('#mGo').onclick = () => guarded(async () => {
     $('#busyText').textContent = `Merging ${++k}/${M.length}…`; await tick();
     if (it.pages) {
       const src = await openPdfLib(it.bytes); const idx = parseRange(it.range, src.getPageCount());
-      (await out.copyPages(src, idx)).forEach(p => out.addPage(p));
+      const added = await out.copyPages(src, idx); added.forEach(p => out.addPage(p)); keepFields(out, added, src);
     } else {
       const { img, w, h } = await embedImageFile(out, it.file); const s = Math.min(1, 1200 / Math.max(w, h)) * 0.75;
       out.addPage([w * s, h * s]).drawImage(img, { x: 0, y: 0, width: w * s, height: h * s });
@@ -2895,7 +2949,7 @@ async function goSplit() {
   else { const N = mode === 'single' ? 1 : Math.max(1, +$('#sN').value || 1); groups = []; for (let i = 0; i < n; i += N) groups.push([...Array(Math.min(N, n - i)).keys()].map(x => x + i)); }
   const files = []; const b = baseName(s.name);
   for (const g of groups) {
-    const out = await PDFLib.PDFDocument.create(); (await out.copyPages(src, g)).forEach(p => out.addPage(p));
+    const out = await PDFLib.PDFDocument.create(); const added = await out.copyPages(src, g); added.forEach(p => out.addPage(p)); keepFields(out, added, src);
     const label = g.length === 1 ? `p${g[0] + 1}` : `p${g[0] + 1}-${g[g.length - 1] + 1}`;
     files.push({ name: `${b}-${mode === 'extract' ? 'extract' : label}.pdf`, data: await out.save(), type: 'application/pdf' });
     $('#busyText').textContent = `Creating file ${files.length}/${groups.length}…`; await tick();
@@ -3546,13 +3600,15 @@ function bUi() { const a = $('#bAct').value; $('#bRotF').style.display = a === '
 $('#bAct').onchange = bUi; bUi();
 $('#bGo').onclick = () => guarded(async () => {
   const act = $('#bAct').value; const files = []; let offset = 0, okN = 0; const pst = act === 'protect' ? protectSettings() : null;
+  let total = 0;
+  if (act === 'pagenum' && $('#bCont').checked) for (const it of BT) { try { total += parseRange($('#nRange').value, (await openPdfLib(it.bytes)).getPageCount()).length; } catch (e) { } }
   for (let k = 0; k < BT.length; k++) {
     const it = BT[k]; it.err = it.ok = ''; const label = `File ${k + 1}/${BT.length}: `; $('#busyText').textContent = label + it.name; await tick();
     try {
       let out, suffix = '';
       if (act === 'compress') { const r = await compressOne(it, label); if (r.out.length >= it.bytes.length) { it.ok = 'already optimized — kept original'; out = it.bytes; } else { out = r.out; it.ok = `${fmtSize(it.bytes.length)} → ${fmtSize(out.length)}`; } suffix = '-compressed'; }
       else if (act === 'watermark') { out = await applyWatermark(it.bytes); suffix = '-watermarked'; }
-      else if (act === 'pagenum') { const r = await applyPagenum(it.bytes, { offset: $('#bCont').checked ? offset : 0, file: baseName(it.name) }); out = r.bytes; it.ok = r.first === r.last ? r.first : `${r.first} … ${r.last}`; offset += r.count; suffix = '-numbered'; }
+      else if (act === 'pagenum') { const r = await applyPagenum(it.bytes, { offset: $('#bCont').checked ? offset : 0, total, file: baseName(it.name) }); out = r.bytes; it.ok = r.first === r.last ? r.first : `${r.first} … ${r.last}`; offset += r.count; suffix = '-numbered'; }
       else if (act === 'protect') { out = (await applyProtect(it.bytes, null, pst)).bytes; suffix = '-protected'; }
       else if (act === 'ocrpdf') { const r = await applyOcrPdf(it.bytes, { name: it.name, label, px: +$('#opQ').value, skipText: $('#opSkip').checked }); out = r.bytes; it.ok = `${r.done} page(s) recognized`; suffix = '-searchable'; }
       else {
@@ -3603,7 +3659,7 @@ async function applyPagenum(bytes, ctx = {}) {
   const style = $('#nStyle').value; let fmt = $('#nFmt').value || '{n}'; if (style === 'bates' && !/\{bates\}/.test(fmt)) fmt = '{bates}';
   const pos = $('#nPos').value, start = +$('#nStart').value || 1, size = +$('#nSize').value || 10, m = +$('#nMargin').value || 0, color = hexToRgb($('#nColor').value);
   const pre = $('#nBPre').value, dig = Math.max(1, Math.min(12, +$('#nBDig').value || 6)), suf = $('#nBSuf').value, today = new Date().toLocaleDateString();
-  const pages = doc.getPages(); const idx = parseRange($('#nRange').value, pages.length); const total = idx.length + start - 1; let first = '', last = '';
+  const pages = doc.getPages(); const idx = parseRange($('#nRange').value, pages.length); const total = (ctx.total || idx.length) + start - 1; let first = '', last = '';
   idx.forEach((i, k) => {
     const page = pages[i]; const F = visualFrame(page); const num = start + k + (ctx.offset || 0); const bates = pre + String(num).padStart(dig, '0') + suf;
     const txt = winAnsiSafe(fmt.replace(/\{n\}/g, num).replace(/\{total\}/g, total).replace(/\{bates\}/g, bates).replace(/\{date\}/g, today).replace(/\{file\}/g, ctx.file || '')); const w = font.widthOfTextAtSize(txt, size);
