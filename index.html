@@ -275,6 +275,33 @@ section#t-view{position:relative}
   .vside{position:absolute;right:0;top:0;bottom:0;z-index:5}
   .formfield{grid-template-columns:1fr}
 }
+.tbcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:14px}
+.tbcard.off{opacity:.5}
+.tbhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.tbcap{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 4px}
+.tbpicbox{max-height:330px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+.tbpic{display:block;max-width:100%;height:auto}
+.tbscroll{overflow:auto;max-height:380px;border:1px solid var(--border);border-radius:8px}
+table.tbpre{border-collapse:collapse;font-size:12.5px;width:max-content;min-width:100%}
+table.tbpre td,table.tbpre th{border:1px solid var(--border);padding:3px 8px;white-space:nowrap;outline:none;min-width:34px}
+table.tbpre th{background:var(--panel2);font-weight:700;text-align:left}
+table.tbpre td.num{text-align:right}
+table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
+.scpair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.scpair canvas{width:100%;height:auto;border:1px solid var(--border);border-radius:8px;background:#fff;display:block}
+/* >>>css-sanitize */.szrow{display:flex;gap:8px;align-items:flex-start;padding:7px 4px;border-bottom:1px solid var(--border);cursor:pointer}
+.szrow.none{opacity:.5;cursor:default}
+.szsub{margin:2px 0 6px 28px}
+/* <<<css-sanitize */
+/* >>>css-mkform */.mf-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mf-sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+.mf-wrap{display:flex;gap:12px;align-items:flex-start;margin-top:8px}.mf-stage{position:relative;overflow:auto;max-height:70vh;border:1px solid var(--border);background:#888;flex:1;min-width:0}
+.mf-stage canvas{display:block}.mf-layer{position:absolute;left:0;top:0;cursor:crosshair}
+.mf-f{position:absolute;box-sizing:border-box;border:1.5px solid #2f7de1;background:rgba(47,125,225,.16);cursor:move}.mf-f.sel{border-color:#e8590c;background:rgba(232,89,12,.2);z-index:3}
+.mf-f.chk{background:rgba(47,160,90,.2);border-color:#2fa05a}.mf-f i{position:absolute;right:-5px;bottom:-5px;width:10px;height:10px;background:#e8590c;cursor:nwse-resize;display:none}.mf-f.sel i{display:block}
+.mf-side{width:210px;flex:none;display:flex;flex-direction:column;gap:6px}.mf-side label{font-size:12px;color:var(--muted)}.mf-edit{display:flex;flex-direction:column;gap:6px}.mf-none{font-size:12px;color:var(--muted)}
+.mf-btn-on{outline:2px solid #2f7de1}
+@media(max-width:800px){.mf-wrap{flex-direction:column}.mf-side{width:100%}}
+/* <<<css-mkform */
 </style>
 </head>
 <body>
@@ -560,7 +587,7 @@ section#t-view{position:relative}
       <div class="field"><label>Language</label><select disabled><option>English</option></select></div>
     </div>
     <p class="hint">Tips for best results: straight, well-lit, in-focus photos; crop to the document; at least ~1000 px wide. The first run takes a few seconds to start the recognition engine.</p>
-    <div class="actions"><button class="btn primary" id="xGo" disabled>🔎 Recognize</button><span class="hint" id="xInfo"></span></div>
+    <div class="actions"><button class="btn primary" id="xGo" disabled>🔎 Recognize</button><button class="btn" id="xClear" disabled title="Remove the current image(s) and results, then pick new ones">🗑 Clear &amp; choose new</button><span class="hint" id="xInfo"></span></div>
   </div>
   <div class="card" id="xOut" style="display:none">
     <div class="actions" style="margin-top:0">
@@ -617,6 +644,149 @@ section#t-view{position:relative}
   </div>
 </section>
 
+<!-- PDF TABLES TO EXCEL -->
+<section class="tool" id="t-tables">
+  <h1>PDF tables → Excel</h1>
+  <p class="sub">Finds every table in a PDF — with or without lines — and puts each one into Excel with its <b>columns kept apart</b>, numbers as real numbers, merged headers and tables that run over several pages. Works on PDFs that contain real text (reports, exports, statements). Runs on your computer; nothing is uploaded.</p>
+  <div class="drop" data-drop="tables"><div class="big">📊</div><b>Drop a PDF with tables here</b><p>or click to browse</p></div>
+  <div class="fileslot"></div>
+  <div class="card" id="tbOpts" style="display:none">
+    <div class="row">
+      <div class="field"><label>Pages</label><input type="text" id="tbRange" placeholder="all"></div>
+      <div class="field"><label>Detection</label><select id="tbMode"><option value="auto" selected>Automatic (lines + text alignment)</option><option value="ruled">Only tables with lines</option><option value="aligned">Only text aligned in columns</option></select></div>
+      <div class="field"><label>Excel layout</label><select id="tbSheet"><option value="table" selected>One sheet per table</option><option value="page">One sheet per page</option><option value="one">Everything on one sheet</option></select></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label class="chk"><input type="checkbox" id="tbJoin" checked> Join tables that continue on the next page</label>
+      <label class="chk"><input type="checkbox" id="tbNum" checked> Turn numbers into real numbers (1,234.5 · (50) · 12%)</label>
+      <label class="chk"><input type="checkbox" id="tbStyle" checked> Bold header, freeze it and add filters</label>
+    </div>
+    <div class="actions"><button class="btn" id="tbFind">🔄 Find tables again</button><span class="hint">Pages, detection and joining apply when you press this (detection and joining also re-run when changed).</span></div>
+  </div>
+  <div id="tbWarn"></div>
+  <div id="tbOut" style="display:none">
+    <div class="card"><div class="actions" style="margin-top:0"><button class="btn primary" id="tbXlsx">📊 Download Excel</button><button class="btn" id="tbCopy">Copy for Excel</button><span class="result" id="tbRes" style="margin:0"></span></div>
+      <div class="hint" style="margin-top:6px">Untick tables you don't want. You can fix any cell below before downloading.</div></div>
+    <div id="tbList"></div>
+  </div>
+</section>
+
+<!-- SCAN CLEANUP -->
+<section class="tool" id="t-scan">
+  <h1>Scan cleanup</h1>
+  <p class="sub">Makes a scanned or photographed document look like it came from a good scanner: <b>straightens</b> tilted pages, removes <b>shadows and uneven light</b>, whitens the paper, deletes <b>black scanner edges</b> and dust specks, and can turn pages into crisp black &amp; white. Runs on your computer; nothing is uploaded.</p>
+  <div class="drop" data-drop="scan" id="scDrop"><div class="big">🧹</div><b>Drop a scanned PDF or photos of pages here</b><p>or click to browse</p></div>
+  <div class="fileslot" id="scSlot"></div>
+  <div id="scOpts" style="display:none">
+    <div class="card">
+      <div class="row">
+        <div class="field"><label>Result</label><select id="scMode"><option value="color" selected>Colour (white paper)</option><option value="gray">Grey</option><option value="bw">Black &amp; white (smallest file)</option></select></div>
+        <div class="field"><label>Text strength</label><input type="range" id="scStr" min="0" max="100" value="50"></div>
+        <div class="field"><label>Remove specks</label><select id="scSpeck"><option value="0">Off</option><option value="5" selected>Light</option><option value="10">Medium</option><option value="20">Strong</option></select></div>
+        <div class="field"><label>Quality</label><select id="scDpi"><option value="150">150 dpi (small)</option><option value="200" selected>200 dpi</option><option value="300">300 dpi (sharpest)</option></select></div>
+        <div class="field"><label>Turn pages</label><select id="scRot"><option value="0" selected>No</option><option value="90">90° right</option><option value="180">180°</option><option value="270">90° left</option></select></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="chk"><input type="checkbox" id="scDeskew" checked> Straighten tilted pages</label>
+        <label class="chk"><input type="checkbox" id="scShadow" checked> Remove shadows &amp; uneven light</label>
+        <label class="chk"><input type="checkbox" id="scEdges" checked> Remove dark scanner edges</label>
+        <label class="chk"><input type="checkbox" id="scCrop"> Crop to the writing</label>
+        <label class="chk"><input type="checkbox" id="scOcr"> Also make searchable (OCR, slower)</label>
+      </div>
+      <div class="row" style="margin-top:8px"><div class="field"><label>Pages to clean</label><input type="text" id="scRange" placeholder="all"></div></div>
+      <div class="actions"><button class="btn primary" id="scGo">🧹 Clean &amp; download PDF</button><button class="btn" id="scOpen" style="display:none">Open result in View &amp; Edit</button><span class="result" id="scOut"></span></div>
+    </div>
+    <div class="card">
+      <div class="actions" style="margin-top:0"><button class="btn sm" id="scPrev">◀</button><b id="scNav"></b><button class="btn sm" id="scNext">▶</button><span class="hint" id="scStat" style="margin-left:10px"></span></div>
+      <div class="scpair"><div><div class="tbcap">Before</div><canvas id="scBefore"></canvas></div><div><div class="tbcap">After</div><canvas id="scAfter"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- >>>word -->
+<!-- PDF TO WORD -->
+<section class="tool" id="t-pdf2word">
+  <h1>PDF → Word</h1>
+  <p class="sub">Turns a digital PDF into an editable <b>.docx</b>: paragraphs that reflow, headings, bold/italic and font sizes, bullet lines, <b>real Word tables</b> (merged cells too), pictures, and two-column pages in reading order. Runs on your computer; nothing is uploaded. For scans, run Scan cleanup and Make searchable first.</p>
+  <div class="drop" data-drop="pdf2word"><div class="big">📝</div><b>Drop a PDF here</b><p>or click to browse</p></div>
+  <div class="fileslot"></div>
+  <div class="card">
+    <div class="row">
+      <div class="field"><label>Pages</label><input type="text" id="pwRange" placeholder="all"></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label class="chk"><input type="checkbox" id="pwTables" checked> Make tables into Word tables</label>
+      <label class="chk"><input type="checkbox" id="pwImages" checked> Keep pictures</label>
+      <label class="chk"><input type="checkbox" id="pwBreaks" checked> Start each PDF page on a new page</label>
+      <label class="chk"><input type="checkbox" id="pwHdr" checked> Leave out repeated headers, footers &amp; page numbers</label>
+    </div>
+    <p class="hint">Charts and drawings made of lines are not copied (only real pictures are). Complex layouts (text boxes, overlapping shapes) are flowed into normal text.</p>
+    <div class="actions"><button class="btn primary" id="pwGo">📝 Convert to Word</button></div><div id="pwRes"></div>
+  </div>
+</section>
+
+
+<!-- <<<word -->
+<!-- >>>sanitize -->
+<!-- SANITIZE -->
+<section class="tool" id="t-sanitize">
+  <h1>Sanitize before sharing</h1>
+  <p class="sub">Finds the hidden things inside a PDF — author and title, comments, JavaScript, attached files, <b>hidden layers</b>, old deleted data — and removes the ones you tick. Do this before sending a file outside your company. Runs on your computer; nothing is uploaded.</p>
+  <div class="drop" data-drop="sanitize"><div class="big">🧼</div><b>Drop a PDF here</b><p>or click to browse</p></div>
+  <div class="fileslot"></div>
+  <div class="card" id="szOpts" style="display:none">
+    <div class="hint" id="szSummary" style="margin-bottom:8px"></div>
+    <div id="szList"></div>
+    <div class="actions"><button class="btn primary" id="szGo">🧼 Clean &amp; download</button><button class="btn" id="szOpen" style="display:none">Open result in View &amp; Edit</button></div><div id="szRes"></div>
+    <p class="hint">Text that is visible on a page stays in the file — to hide visible text for good, use <b>Redact</b> in View &amp; Edit.</p>
+  </div>
+</section>
+
+
+<!-- <<<sanitize -->
+<!-- >>>ppt -->
+<!-- PDF TO POWERPOINT -->
+<section class="tool" id="t-pdf2ppt">
+  <h1>PDF → PowerPoint</h1>
+  <p class="sub">Makes one slide per PDF page with <b>editable text boxes</b> (font, size, bold/italic and colour kept). Runs on your computer; nothing is uploaded.</p>
+  <div class="drop" data-drop="pdf2ppt"><div class="big">📽</div><b>Drop a PDF here</b><p>or click to browse</p></div>
+  <div class="fileslot"></div>
+  <div class="card">
+    <div class="row">
+      <div class="field"><label>Style</label><select id="ppMode"><option value="look" selected>Looks like the PDF (page picture + editable text on top)</option><option value="clean">Clean slides (text, pictures and real tables; drawings are dropped)</option><option value="picture">Pictures only (exact look, nothing editable)</option></select></div>
+      <div class="field"><label>Pages</label><input type="text" id="ppRange" placeholder="all"></div>
+    </div>
+    <p class="hint"><b>Looks like the PDF</b> keeps charts, logos and shapes exactly; the original text is wiped from the picture and replaced by text boxes you can edit (best on plain backgrounds). <b>Clean slides</b> rebuilds the slide from parts, so you can move everything.</p>
+    <div class="actions"><button class="btn primary" id="ppGo">📽 Convert to PowerPoint</button></div><div id="ppRes"></div>
+  </div>
+</section>
+
+
+<!-- <<<ppt -->
+<!-- >>>mkform -->
+<!-- MAKE FILLABLE FORM -->
+<section class="tool" id="t-mkform">
+  <h1>Make fillable form</h1>
+  <p class="sub">Turns the blanks of a plain PDF (underscore lines, empty boxes, tick boxes, "Name:" gaps) into real fill-in fields. Fields are found automatically; you can move, resize, rename, add or delete them before saving.</p>
+  <div class="drop" data-drop="mkform"><div class="big">🧾</div><b>Drop a PDF here</b><p>or click to browse</p></div>
+  <div class="fileslot"></div>
+  <div class="card" id="mfCard" style="display:none">
+    <div class="mf-bar">
+      <button class="btn sm" id="mfPrev">◀</button><span id="mfPg">Page 1 / 1</span><button class="btn sm" id="mfNext">▶</button>
+      <span class="mf-sep"></span>
+      <button class="btn sm" id="mfText">＋ Text field</button><button class="btn sm" id="mfCheck">＋ Tick box</button><button class="btn sm" id="mfMulti">＋ Big text area</button>
+      <span class="mf-sep"></span>
+      <button class="btn sm" id="mfDetect">🔍 Re-detect this page</button><button class="btn sm" id="mfClear">🗑 Remove all on page</button>
+    </div>
+    <p class="hint" id="mfHint">Drag on the page to draw a new field of the chosen type. Click a field to select it, drag to move, pull the corner to resize, press Delete to remove.</p>
+    <div class="mf-wrap"><div class="mf-stage" id="mfStage"><canvas id="mfCanvas"></canvas><div class="mf-layer" id="mfLayer"></div></div>
+      <div class="mf-side" id="mfSide"><b>Selected field</b><div class="mf-none">Click a field on the page.</div><div class="mf-edit" style="display:none"><label>Name</label><input type="text" id="mfName"><label>Type</label><select id="mfKind"><option value="text">Text</option><option value="multiline">Big text area</option><option value="checkbox">Tick box</option></select><button class="btn sm" id="mfDel">Delete field</button></div></div></div>
+    <div class="actions"><button class="btn primary" id="mfGo">🧾 Save fillable PDF</button><span class="muted" id="mfCount"></span></div><div id="mfRes"></div>
+  </div>
+</section>
+
+
+<!-- <<<mkform -->
 <!-- EXTRACT IMAGES -->
 <section class="tool" id="t-extract">
   <h1>Extract images</h1>
@@ -1080,14 +1250,19 @@ const TOOLS = [
   ['view', '👁', 'View & Edit', 'Read, annotate, add text, highlight, draw, white-out, images, sign', 'Edit'],
   ['organize', '🗂', 'Organize pages', 'Reorder, rotate, delete, duplicate, insert pages', 'Edit'],
   ['forms', '📝', 'Fill forms', 'Fill interactive form fields and flatten', 'Edit'],
+  ['mkform', '🧾', 'Make fillable form', 'Turn blanks in a plain PDF into fillable fields', 'Edit'],
   ['print', '🖨', 'Print', 'Page ranges, paper size, scaling, pages per sheet, B&W, preview', 'Edit'],
   ['compare', '🆚', 'Compare PDFs', 'See what changed between two versions', 'Edit'],
   ['merge', '➕', 'Merge', 'Combine PDFs and images into one file', 'Combine & split'],
   ['split', '✂️', 'Split / Extract', 'Extract pages or split into multiple files', 'Combine & split'],
   ['compress', '🗜', 'Compress', 'Reduce file size', 'Optimize'],
   ['crop', '⛶', 'Crop', 'Trim page margins', 'Optimize'],
+  ['scan', '🧹', 'Scan cleanup', 'Straighten, remove shadows, edges and specks', 'Optimize'],
   ['img2pdf', '🖼', 'Images → PDF', 'JPG, PNG, WebP… to PDF', 'Convert'],
   ['ocrpdf', '🔎', 'Make searchable (OCR)', 'Make scanned PDFs searchable & copyable', 'Convert'],
+  ['tables', '📊', 'PDF tables → Excel', 'Pull tables out of a PDF into Excel, columns kept', 'Convert'],
+  ['pdf2word', '📝', 'PDF → Word', 'Editable .docx with tables, pictures and formatting', 'Convert'],
+  ['pdf2ppt', '📽', 'PDF → PowerPoint', 'One slide per page with editable text', 'Convert'],
   ['ocr', '🧾', 'Image → Word/Excel', 'Photos, scans & PDFs to editable Word and Excel (OCR)', 'Convert'],
   ['pdf2img', '🏞', 'PDF → Images', 'Export pages as PNG / JPG', 'Convert'],
   ['extract', '🖼', 'Extract images', 'Save the pictures inside a PDF', 'Convert'],
@@ -1097,6 +1272,7 @@ const TOOLS = [
   ['meta', '🏷', 'Properties', 'Edit title, author, keywords', 'Security & info'],
   ['protect', '🔒', 'Protect', 'Add a password & restrictions', 'Security & info'],
   ['unlock', '🔓', 'Unlock', 'Remove password protection', 'Security & info'],
+  ['sanitize', '🧼', 'Sanitize', 'Remove hidden data before sharing', 'Security & info'],
   ['batch', '🗃', 'Batch processing', 'Run one action on many files', 'Automate'],
 ];
 function buildNav() {
@@ -3250,8 +3426,10 @@ const X = { files: [], pages: [] };
 function xRender() {
   const ul = $('#xList'); ul.innerHTML = '';
   X.files.forEach((it, k) => ul.append(listRow(X.files, k, xRender, it.thumb, el('span', { class: 'muted' }, it.kind === 'pdf' ? 'PDF' : 'image'))));
-  $('#xGo').disabled = !X.files.length;
+  $('#xGo').disabled = !X.files.length; $('#xClear').disabled = !X.files.length && !X.pages.length;
+  if (!X.files.length) { X.pages = []; $('#xOut').style.display = 'none'; $('#xPreview').innerHTML = ''; $('#xInfo').textContent = ''; }
 }
+$('#xClear').onclick = () => { X.files.length = 0; xRender(); toast('Cleared. Drop or choose new files.'); };
 sortableList($('#xList'), X.files, xRender);
 makeDrop($('[data-drop="ocr"]'), 'image/*,.pdf,application/pdf', true, files => guarded(async () => {
   for (const f of files) {
@@ -3475,6 +3653,1203 @@ async function goOcrpdf() {
 }
 $('#opOpen').onclick = () => opLast && guarded(() => openInViewer(new File([opLast.bytes], opLast.name, { type: 'application/pdf' }), opLast.bytes), 'Opening…');
 
+/* ================= PDF TABLES -> EXCEL ================= */
+const TB = { tables: [], notes: [], src: null };
+/* --- ruling lines from the page drawing commands --- */
+async function pageRulings(page, vp, ol0) {
+  const O = pdfjsLib.OPS, ol = ol0 || await page.getOperatorList(); const H = [], Vv = [], Bx = [];
+  let ctm = [1, 0, 0, 1, 0, 0]; const stack = []; let path = [];
+  const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+  const pt = (x, y) => { const m = pdfjsLib.Util.transform(vp.transform, ctm); return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; };
+  const addSeg = (a, b) => { const dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1]); if (dy <= 1.2 && dx >= 6) H.push({ y: (a[1] + b[1]) / 2, x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]) }); else if (dx <= 1.2 && dy >= 6) Vv.push({ x: (a[0] + b[0]) / 2, y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) }); };
+  const paint = (stroke, fill) => {
+    for (const s of path) {
+      if (s.t === 'l') addSeg(s.a, s.b);
+      else if (s.t === 'r') {
+        const [p1, p2, p3, p4] = s.c; const w = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), h = Math.hypot(p4[0] - p1[0], p4[1] - p1[1]);
+        const x0 = Math.min(p1[0], p3[0]), x1 = Math.max(p1[0], p3[0]), y0 = Math.min(p1[1], p3[1]), y1 = Math.max(p1[1], p3[1]);
+        if (stroke && w >= 6 && w <= 22 && h >= 6 && h <= 22 && Math.abs(w - h) <= 3) Bx.push({ x0, y0, x1, y1 });
+        if (h <= 2.6 && w >= 6) H.push({ y: (y0 + y1) / 2, x0, x1 });
+        else if (w <= 2.6 && h >= 6) Vv.push({ x: (x0 + x1) / 2, y0, y1 });
+        else if (stroke) { H.push({ y: y0, x0, x1 }, { y: y1, x0, x1 }); Vv.push({ x: x0, y0, y1 }, { x: x1, y0, y1 }); }
+      }
+    }
+  };
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    const fn = ol.fnArray[i], a = ol.argsArray[i];
+    if (fn === O.save) stack.push(ctm.slice());
+    else if (fn === O.restore) { if (stack.length) ctm = stack.pop(); }
+    else if (fn === O.transform) ctm = mul(ctm, a);
+    else if (fn === O.constructPath) {
+      const ops = a[0], co = a[1]; let k = 0, cur = null, start = null;
+      for (const op of ops) {
+        if (op === O.moveTo) { cur = pt(co[k], co[k + 1]); start = cur; k += 2; }
+        else if (op === O.lineTo) { const n = pt(co[k], co[k + 1]); if (cur) path.push({ t: 'l', a: cur, b: n }); cur = n; k += 2; }
+        else if (op === O.curveTo) { cur = pt(co[k + 4], co[k + 5]); k += 6; }
+        else if (op === O.curveTo2 || op === O.curveTo3) { cur = pt(co[k + 2], co[k + 3]); k += 4; }
+        else if (op === O.closePath) { if (cur && start) path.push({ t: 'l', a: cur, b: start }); cur = start; }
+        else if (op === O.rectangle) { const x = co[k], y = co[k + 1], w = co[k + 2], h = co[k + 3]; k += 4; path.push({ t: 'r', c: [pt(x, y), pt(x + w, y), pt(x + w, y + h), pt(x, y + h)] }); }
+      }
+    }
+    else if (fn === O.stroke || fn === O.closeStroke) { paint(true, false); path = []; }
+    else if (fn === O.fill || fn === O.eoFill) { paint(false, true); path = []; }
+    else if (fn === O.fillStroke || fn === O.eoFillStroke || fn === O.closeFillStroke || fn === O.closeEOFillStroke) { paint(true, true); path = []; }
+    else if (fn === O.endPath || fn === O.clip || fn === O.eoClip) { if (fn === O.endPath) path = []; }
+  }
+  const mergeLines = (arr, key, a0, a1) => { // join pieces on the same line
+    arr.sort((p, q) => p[key] - q[key] || p[a0] - q[a0]); const out = [];
+    for (const l of arr) { const g = out.find(o => Math.abs(o[key] - l[key]) <= 1.8 && l[a0] <= o[a1] + 2.5 && l[a1] >= o[a0] - 2.5); if (g) { g[a0] = Math.min(g[a0], l[a0]); g[a1] = Math.max(g[a1], l[a1]); } else out.push({ ...l }); }
+    return out.filter(l => l[a1] - l[a0] >= 8);
+  };
+  let h2 = mergeLines(H, 'y', 'x0', 'x1'), v2 = mergeLines(Vv, 'x', 'y0', 'y1');
+  h2 = mergeLines(h2, 'y', 'x0', 'x1'); v2 = mergeLines(v2, 'x', 'y0', 'y1');
+  return { H: h2, V: v2, B: Bx };
+}
+const uniqSorted = (vals, tol) => { const s = [...vals].sort((a, b) => a - b), out = []; for (const v of s) { if (out.length && v - out[out.length - 1].s / out[out.length - 1].n <= tol) { const g = out[out.length - 1]; g.s += v; g.n++; } else out.push({ s: v, n: 1 }); } return out.map(g => g.s / g.n); };
+/* --- 1) tables drawn with ruling lines --- */
+function ruledTables(R, words) {
+  const { H, V } = R, n = H.length + V.length, par = [...Array(n).keys()];
+  const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+  const T = 2.5;
+  for (let i = 0; i < H.length; i++) for (let j = 0; j < V.length; j++) { const h = H[i], v = V[j]; if (v.x >= h.x0 - T && v.x <= h.x1 + T && h.y >= v.y0 - T && h.y <= v.y1 + T) par[find(i)] = find(H.length + j); }
+  const groups = new Map(); for (let i = 0; i < n; i++) { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); }
+  const out = [];
+  for (const idx of groups.values()) {
+    const hs = idx.filter(i => i < H.length).map(i => H[i]), vs = idx.filter(i => i >= H.length).map(i => V[i - H.length]);
+    if (hs.length < 2 || vs.length < 2) continue;
+    const xs = uniqSorted(vs.map(v => v.x), 2.5), ys = uniqSorted(hs.map(h => h.y), 2.5);
+    if (xs.length < 3 || ys.length < 2) continue; // need at least 2 columns
+    const nc = xs.length - 1, nr = ys.length - 1;
+    const hasV = (i, j) => { const len = ys[j + 1] - ys[j]; return vs.some(v => Math.abs(v.x - xs[i]) <= 3 && Math.min(v.y1, ys[j + 1]) - Math.max(v.y0, ys[j]) >= 0.7 * len); };
+    const hasH = (i, j) => { const len = xs[i + 1] - xs[i]; return hs.some(h => Math.abs(h.y - ys[j]) <= 3 && Math.min(h.x1, xs[i + 1]) - Math.max(h.x0, xs[i]) >= 0.7 * len); };
+    const cp = [...Array(nr * nc).keys()], cf = i => { while (cp[i] !== i) { cp[i] = cp[cp[i]]; i = cp[i]; } return i; };
+    for (let j = 0; j < nr; j++) for (let i = 0; i < nc; i++) {
+      if (i + 1 < nc && !hasV(i + 1, j)) cp[cf(j * nc + i)] = cf(j * nc + i + 1);
+      if (j + 1 < nr && !hasH(i, j + 1)) cp[cf(j * nc + i)] = cf((j + 1) * nc + i);
+    }
+    const bx0 = xs[0], bx1 = xs[nc], by0 = ys[0], by1 = ys[nr];
+    const inside = words.filter(w => { const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; return cx >= bx0 - 1 && cx <= bx1 + 1 && cy >= by0 - 1 && cy <= by1 + 1; });
+    // cell groups (rectangular blocks)
+    const blocks = new Map();
+    for (let j = 0; j < nr; j++) for (let i = 0; i < nc; i++) { const r = cf(j * nc + i); const b = blocks.get(r) || { r0: j, r1: j, c0: i, c1: i }; b.r0 = Math.min(b.r0, j); b.r1 = Math.max(b.r1, j); b.c0 = Math.min(b.c0, i); b.c1 = Math.max(b.c1, i); blocks.set(r, b); }
+    const owner = new Map(); // word -> block
+    const bl = [...blocks.values()];
+    for (const w of inside) {
+      const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; let ci = xs.findIndex((x, k) => k < nc && cx >= x && cx < xs[k + 1]), rj = ys.findIndex((y, k) => k < nr && cy >= y && cy < ys[k + 1]);
+      if (ci < 0 || rj < 0) continue; const b = bl.find(b => ci >= b.c0 && ci <= b.c1 && rj >= b.r0 && rj <= b.r1); if (b) (b.words = b.words || []).push(w);
+    }
+    // rows made of several text lines but no ruling between them (only vertical rules): split by text lines
+    let rowMap = [...Array(nr).keys()]; // grid row -> output rows
+    const lineSplit = {};
+    for (let j = 0; j < nr; j++) {
+      if (bl.some(b => b.r0 <= j && b.r1 >= j && (b.r1 > b.r0 || b.c1 > b.c0))) continue;
+      const ws = inside.filter(w => { const cy = (w.y0 + w.y1) / 2; return cy >= ys[j] && cy < ys[j + 1]; }); if (ws.length < 4) continue;
+      const lines = groupRows(ws); if (lines.length < 2) continue;
+      const colsUsed = new Set(ws.map(w => { const cx = (w.x0 + w.x1) / 2; return xs.findIndex((x, k) => k < nc && cx >= x && cx < xs[k + 1]); })).size;
+      const good = lines.filter(l => new Set(l.map(w => { const cx = (w.x0 + w.x1) / 2; return xs.findIndex((x, k) => k < nc && cx >= x && cx < xs[k + 1]); })).size >= Math.max(2, Math.ceil(0.6 * colsUsed))).length;
+      if (good >= 0.7 * lines.length && colsUsed >= 2) lineSplit[j] = lines;
+    }
+    const rows = []; const merges = []; const rowStart = []; let cnt = 0;
+    for (let j = 0; j < nr; j++) { rowStart[j] = cnt; cnt += lineSplit[j] ? lineSplit[j].length : 1; }
+    for (let k = 0; k < cnt; k++) rows.push(Array(nc).fill(''));
+    const joinW = ws => groupRows(ws).map(l => l.sort((a, b) => a.x0 - b.x0).map(w => w.text).join(' ')).join(' ').replace(/\s+/g, ' ').trim();
+    for (const b of bl) {
+      if (b.r0 === b.r1 && lineSplit[b.r0]) continue;
+      rows[rowStart[b.r0]][b.c0] = joinW(b.words || []);
+      const lastRow = rowStart[b.r1] + (lineSplit[b.r1] ? lineSplit[b.r1].length : 1) - 1;
+      if (b.r1 > b.r0 || b.c1 > b.c0) merges.push([rowStart[b.r0], b.c0, lastRow, b.c1]);
+    }
+    for (const j in lineSplit) { const lines = lineSplit[j]; lines.forEach((l, li) => { const cells = {}; for (const w of l) { const cx = (w.x0 + w.x1) / 2; const ci = xs.findIndex((x, k) => k < nc && cx >= x && cx < xs[k + 1]); if (ci >= 0) (cells[ci] = cells[ci] || []).push(w); } for (const ci in cells) rows[rowStart[j] + li][ci] = cells[ci].sort((a, b) => a.x0 - b.x0).map(w => w.text).join(' '); }); }
+    const nonEmpty = rows.filter(r => r.some(v => v)).length; if (nonEmpty < 2) continue;
+    out.push({ kind: 'ruled', bbox: { x0: bx0, y0: by0, x1: bx1, y1: by1 }, rows, merges, cols: xs.slice(0, nc), xs, ys, used: inside });
+  }
+  return out;
+}
+/* --- word -> text lines --- */
+function groupRows(words) {
+  const ws = [...words].sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1) || a.x0 - b.x0), rows = [];
+  for (const w of ws) { const yc = (w.y0 + w.y1) / 2; const r = rows.find(r => Math.abs(r.yc - yc) <= Math.max(2, 0.75 * Math.min(r.h, w.h))); if (r) { r.words.push(w); r.yc = (r.yc * (r.words.length - 1) + yc) / r.words.length; r.h = Math.max(r.h, w.h); } else rows.push({ yc, h: w.h, words: [w] }); }
+  rows.sort((a, b) => a.yc - b.yc); return rows.map(r => r.words.sort((a, b) => a.x0 - b.x0));
+}
+/* --- 2) tables made only of aligned text --- */
+function alignedTables(words) {
+  const lines = groupRows(words); if (lines.length < 2) return [];
+  const rowsC = lines.map(ws => { // merge touching words into cells
+    const cells = []; for (const w of ws) { const c = cells[cells.length - 1]; if (c && w.x0 - c.x1 < 0.8 * Math.max(c.h, w.h) && !(w.x0 - c.x1 < 2.6 && (parseNum(c.text.split(' ').pop()) === null) !== (parseNum(w.text.split(' ')[0]) === null))) { c.text += ' ' + w.text; c.x1 = Math.max(c.x1, w.x1); c.y0 = Math.min(c.y0, w.y0); c.y1 = Math.max(c.y1, w.y1); } else cells.push({ ...w }); }
+    return cells;
+  });
+  const yc = lines.map(ws => ws.reduce((s, w) => s + (w.y0 + w.y1) / 2, 0) / ws.length);
+  const pitch = median(yc.slice(1).map((y, i) => y - yc[i]).filter(d => d > 1));
+  const multi = rowsC.map(c => c.length >= 2);
+  const runs = []; let cur = null;
+  for (let i = 0; i < rowsC.length; i++) {
+    if (!multi[i]) continue;
+    if (cur && yc[i] - yc[cur.end] <= 2.6 * pitch + 2) cur.end = i; else { cur = { start: i, end: i }; runs.push(cur); }
+  }
+  const out = [];
+  for (const run of runs) {
+    const ri = []; for (let i = run.start; i <= run.end; i++) ri.push(i);
+    if (ri.length < 2) continue;
+    const rc = ri.map(i => rowsC[i]); const all = []; rc.forEach((cells, r) => cells.forEach(c => all.push({ c, r })));
+    const span = new Set(); // wide cells that cross a gap between cells of other rows (spanning headers / notes)
+    for (const a of all) { const ov = all.filter(b => b.r !== a.r && b.c.x0 < a.c.x1 - 1 && b.c.x1 > a.c.x0 + 1).sort((p, q) => p.c.x0 - q.c.x0); let found = false, lastEnd = -1e9; for (const o of ov) { if (lastEnd > -1e8 && o.c.x0 > lastEnd + 1) { found = true; break; } lastEnd = Math.max(lastEnd, o.c.x1); } if (found) span.add(a.c); }
+    const iv = all.filter(a => !span.has(a.c)).map(a => ({ a: a.c.x0, b: a.c.x1, r: a.r })).sort((p, q) => p.a - q.a); if (!iv.length) continue;
+    let bands = []; for (const t of iv) { const l = bands[bands.length - 1]; if (l && t.a < l[1] + 0.5) { l[1] = Math.max(l[1], t.b); l[2].add(t.r); } else bands.push([t.a, t.b, new Set([t.r])]); }
+    // left- and right-aligned cells of one column can sit side by side: join neighbours that never share a row
+    
+    const merged = [];
+    for (const b of bands) {
+      const l = merged[merged.length - 1];
+      if (l && b[0] - l[1] <= 6 && ![...b[2]].some(r => l[2].has(r))) { l[1] = b[1]; b[2].forEach(r => l[2].add(r)); } else merged.push([b[0], b[1], new Set(b[2])]);
+    }
+    bands = merged;
+    if (bands.length < 2) continue;
+    const bandOf = x => { let best = -1, bd = 1e9; bands.forEach((b, k) => { const d = x < b[0] ? b[0] - x : x > b[1] ? x - b[1] : 0; if (d < bd) { bd = d; best = k; } }); return best; };
+    const grid = [], merges = [];
+    rc.forEach((cells, r) => {
+      const row = Array(bands.length).fill('');
+      for (const c of cells) {
+        const s = bandOf(c.x0 + 0.5), e = span.has(c) ? bands.reduce((m, b, k) => (b[0] < c.x1 - 1 && b[1] > c.x0 + 1) ? Math.max(m, k) : m, s) : s;
+        row[s] = row[s] ? row[s] + ' ' + c.text : c.text; if (e > s) merges.push([r, s, r, e]);
+      }
+      grid.push(row);
+    });
+    if (grid.length < 3 && bands.length < 3) continue;
+    if (grid.length >= 5 && grid.filter(r => r.filter(v => v).length >= 2 && r.every(v => !v || v.length >= 28)).length >= 0.6 * grid.length) continue; // two columns of ordinary text
+    if (grid.filter(r => /^(?:[•▪●○◦·*\-–\uE000-\uF8FF]|\(?\d{1,2}[.)]|[a-zA-Z][.)])$/.test(r[0].trim())).length >= 0.6 * grid.length) continue; // bulleted / numbered lists
+    const allc = rc.flat(); const bbox = { x0: Math.min(...allc.map(c => c.x0)), x1: Math.max(...allc.map(c => c.x1)), y0: Math.min(...allc.map(c => c.y0)), y1: Math.max(...allc.map(c => c.y1)) };
+    out.push({ kind: 'aligned', bbox, rows: grid, merges, cols: bands.map(b => b[0]), used: allc });
+  }
+  return out;
+}
+/* --- number recognition for Excel --- */
+const CUR_RE = /^([$€£₹¥])\s?/;
+function parseNum(s) {
+  let t = String(s).trim().replace(/[−‒–]/g, '-'); if (!t) return null;
+  let neg = false, pct = false, cur = '';
+  let m = /^\((.*)\)$/.exec(t); if (m) { neg = true; t = m[1].trim(); }
+  if (/%$/.test(t)) { pct = true; t = t.slice(0, -1).trim(); }
+  m = CUR_RE.exec(t); if (m) { cur = m[1]; t = t.slice(m[0].length); }
+  if (t[0] === '-') { neg = !neg; t = t.slice(1); } else if (t[0] === '+') t = t.slice(1);
+  if (!/^(\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3}|\d+)(\.\d+)?$/.test(t)) return null;
+  const grouped = t.includes(','), dec = (t.split('.')[1] || '').length, plain = t.replace(/,/g, '');
+  if (/^0\d/.test(plain) && !t.includes('.')) return null; // keep 007, 01 as text
+  if (plain.replace('.', '').length > 15) return null;
+  let v = parseFloat(plain); if (neg) v = -v; let fmt = '';
+  if (pct) { v = v / 100; fmt = dec ? '0.' + '0'.repeat(dec) + '%' : '0%'; }
+  else if (cur) fmt = `"${cur}"#,##0` + (dec ? '.' + '0'.repeat(dec) : '');
+  else if (grouped) fmt = '#,##0' + (dec ? '.' + '0'.repeat(dec) : '');
+  else if (dec) fmt = '0.' + '0'.repeat(dec);
+  return { v: pct ? Math.round(v * 1e10) / 1e10 : v, fmt };
+}
+/* --- xlsx writer with header style, merged cells, freeze pane and filter --- */
+async function makeXlsx2(sheets, opts = {}) {
+  const zip = new JSZip(), names = new Set(), fmts = [];
+  const fmtId = f => { let i = fmts.indexOf(f); if (i < 0) { fmts.push(f); i = fmts.length - 1; } return i; };
+  const sheetXml = [], defNames = [];
+  sheets.forEach((sh, si) => {
+    let nm = (sh.name || 'Sheet').replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 28).trim() || 'Sheet'; const b0 = nm; let k = 2; while (names.has(nm.toLowerCase())) nm = b0.slice(0, 25) + ' ' + k++; names.add(nm.toLowerCase()); sh.sheetName = nm;
+    const widths = []; let rx = '';
+    sh.rows.forEach((row, r) => {
+      let cells = ''; const isHead = sh.styleRows && sh.styleRows[r];
+      row.forEach((v, c) => {
+        const txt = v == null ? '' : String(v); const ref = colName(c) + (r + 1);
+        if (!txt) { if (isHead === 'head') cells += `<c r="${ref}" s="1"/>`; return; }
+        const num = (opts.numbers !== false && isHead !== 'head' && isHead !== 'label') ? parseNum(txt) : null;
+        widths[c] = Math.max(widths[c] || 8, Math.min(60, (num ? Math.max(String(num.v).length, 10) : txt.length) + 2));
+        if (num) cells += `<c r="${ref}"${num.fmt ? ` s="${3 + fmtId(num.fmt)}"` : ''}><v>${num.v}</v></c>`;
+        else cells += `<c r="${ref}" t="inlineStr"${isHead === 'head' ? ' s="1"' : isHead === 'label' ? ' s="2"' : ''}><is><t xml:space="preserve">${xmlEsc(txt)}</t></is></c>`;
+      });
+      rx += `<row r="${r + 1}">${cells}</row>`;
+    });
+    const ncol = Math.max(1, ...sh.rows.map(r => r.length)), nrow = sh.rows.length;
+    const cols = widths.length ? '<cols>' + widths.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>' : '';
+    const view = sh.freeze ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/></sheetView></sheetViews>` : '';
+    const rng = sh.filter ? `A${sh.filter}:${colName(ncol - 1)}${nrow}` : '';
+    const af = rng ? `<autoFilter ref="${rng}"/>` : '';
+    if (rng) defNames.push(`<definedName name="_xlnm._FilterDatabase" localSheetId="${si}" hidden="1">'${sh.sheetName.replace(/'/g, "''")}'!$A$${sh.filter}:$${colName(ncol - 1)}$${nrow}</definedName>`);
+    const mg = sh.merges && sh.merges.length ? `<mergeCells count="${sh.merges.length}">${sh.merges.map(m => `<mergeCell ref="${colName(m[1])}${m[0] + 1}:${colName(m[3])}${m[2] + 1}"/>`).join('')}</mergeCells>` : '';
+    sheetXml.push(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${view}${cols}<sheetData>${rx}</sheetData>${af}${mg}</worksheet>`);
+  });
+  sheetXml.forEach((x, i) => zip.file(`xl/worksheets/sheet${i + 1}.xml`, x));
+  const NS = 'http://schemas.openxmlformats.org/', REL = NS + 'officeDocument/2006/relationships';
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+  zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${REL}"><sheets>${sheets.map((s, i) => `<sheet name="${xmlEsc(s.sheetName)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${defNames.length ? '<definedNames>' + defNames.join('') + '</definedNames>' : ''}</workbook>`);
+  zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`);
+  const numFmts = fmts.length ? `<numFmts count="${fmts.length}">${fmts.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xmlEsc(f)}"/>`).join('')}</numFmts>` : '';
+  const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>', '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>', '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>']
+    .concat(fmts.map((f, i) => `<xf numFmtId="${164 + i}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>`));
+  zip.file('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}spreadsheetml/2006/main">${numFmts}<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF7F8FA6"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+/* --- find the tables of the chosen pages --- */
+const normCell = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+function headerRowCount(rows) {
+  let n = 0; while (n < rows.length && rows[n].some(v => v) && !rows[n].some(v => parseNum(v))) n++;
+  return n >= rows.length ? 1 : Math.min(n, 3);
+}
+async function findTables() {
+  const s = need('tables'), mode = $('#tbMode').value, join = $('#tbJoin').checked, idx = parseRange($('#tbRange').value, s.pages);
+  if (!idx.length) throw new Error('That page range has no pages.');
+  const found = [], notes = []; let scannedPages = [];
+  for (const i of idx) {
+    $('#busyText').textContent = `Looking for tables — page ${i + 1} of ${s.pages}…`; await tick();
+    const page = await s.pdf.getPage(i + 1), vp = page.getViewport({ scale: 1 }); const words = await pdfPageWords(page);
+    if (words.reduce((a, w) => a + w.text.length, 0) < 8) { scannedPages.push(i + 1); continue; }
+    let rt = [], at = [];
+    if (mode !== 'aligned') { try { const R = await pageRulings(page, vp); rt = ruledTables(R, words); } catch (e) { console.warn('rulings', e); } }
+    if (mode !== 'ruled') {
+      const taken = rt.map(t => t.bbox);
+      const rest = words.filter(w => { const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; return !taken.some(b => cx >= b.x0 - 2 && cx <= b.x1 + 2 && cy >= b.y0 - 2 && cy <= b.y1 + 2); });
+      at = alignedTables(rest);
+    }
+    const pg = [...rt, ...at].sort((a, b) => a.bbox.y0 - b.bbox.y0);
+    pg.forEach(t => { t.page = i + 1; t.pageH = vp.height; t.pageW = vp.width; t.pages = [i + 1]; t.used = null; found.push(t); });
+    page.cleanup();
+  }
+  // tables that continue on the next page
+  const out = [];
+  for (const t of found) {
+    const prev = out[out.length - 1];
+    const firstOnPage = !found.some(o => o.page === t.page && o.bbox.y0 < t.bbox.y0);
+    if (join && prev && firstOnPage && prev.pages[prev.pages.length - 1] === t.page - 1 && prev.rows[0].length === t.rows[0].length &&
+      prev.bbox.y1 > 0.45 * prev.pageH && t.bbox.y0 < 0.4 * t.pageH && Math.abs(prev.bbox.x0 - t.bbox.x0) < 20 && !found.some(o => o.page === prev.pages[prev.pages.length - 1] && o.bbox.y0 > prev.lastY0)) {
+      let rows = t.rows, off = prev.rows.length, drop = 0;
+      const hr = headerRowCount(prev.rows);
+      if (hr && rows.length > hr && prev.rows.slice(0, hr).every((r, k) => r.every((v, c) => normCell(v) === normCell(rows[k][c])))) drop = hr;
+      rows = rows.slice(drop); prev.rows = prev.rows.concat(rows); prev.merges = prev.merges.concat(t.merges.filter(m => m[0] >= drop).map(m => [m[0] - drop + off, m[1], m[2] - drop + off, m[3]]));
+      prev.pages.push(t.page); prev.lastY0 = t.bbox.y0; prev.joined = true; continue;
+    }
+    t.lastY0 = t.bbox.y0; out.push(t);
+  }
+  out.forEach(t => { t.include = true; t.headerRows = headerRowCount(t.rows); });
+  const keep = out.filter(t => t.rows.length >= 2);
+  const per = {}; keep.forEach(t => { per[t.page] = (per[t.page] || 0) + 1; t.num = per[t.page]; });
+  TB.tables = keep; TB.scanned = scannedPages; TB.idx = idx.length;
+}
+const tbLabel = t => `Page${t.pages.length > 1 ? 's ' + t.pages[0] + '–' + t.pages[t.pages.length - 1] : ' ' + t.page} · Table ${t.num}`;
+async function showTables() {
+  const box = $('#tbList'); box.innerHTML = ''; const s = need('tables');
+  const cache = new Map(); // one page image per page
+  for (const t of TB.tables) {
+    const card = el('div', { class: 'tbcard' });
+    const cb = el('input', { type: 'checkbox' }); cb.checked = t.include; cb.onchange = () => { t.include = cb.checked; card.classList.toggle('off', !t.include); updateTbCount(); };
+    const rows = t.rows.length, cols = t.rows[0].length;
+    card.append(el('div', { class: 'tbhead' }, el('label', { class: 'chk' }, cb, el('b', {}, tbLabel(t))), el('span', { class: 'muted' }, `${rows} row${rows > 1 ? 's' : ''} × ${cols} column${cols > 1 ? 's' : ''}` + (t.joined ? ' · continues over pages' : '') + (t.kind === 'ruled' ? ' · has lines' : ' · found by text alignment'))));
+    // picture of the original table
+    try {
+      let pc = cache.get(t.page); if (!pc) { pc = await renderPageToCanvas(s.pdf, t.page, 1.5); cache.clear(); cache.set(t.page, pc); }
+      const k = 1.5, pad = 6, x = Math.max(0, (t.bbox.x0 - pad) * k), y = Math.max(0, (t.bbox.y0 - pad) * k); let w = Math.min(pc.width - x, (t.bbox.x1 - t.bbox.x0 + 2 * pad) * k); let hh = t.joined ? Math.min(pc.height - y, (t.bbox.y1 - t.bbox.y0 + 2 * pad) * k) : Math.min(pc.height - y, (t.bbox.y1 - t.bbox.y0 + 2 * pad) * k);
+      const cv = el('canvas', { class: 'tbpic', width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(Math.min(hh, 320))) }); cv.getContext('2d').drawImage(pc, x, y, w, Math.min(hh, 320), 0, 0, cv.width, cv.height);
+      card.append(el('div', { class: 'tbcap' }, 'In the PDF' + (hh > 320 ? ' (top part)' : '')), el('div', { class: 'tbpicbox' }, cv));
+    } catch (e) { console.warn('preview', e); }
+    card.append(el('div', { class: 'tbcap' }, 'In Excel (click a cell to correct it)'));
+    const tbl = el('table', { class: 'tbpre' }); const skip = new Set(), span = {};
+    t.merges.forEach(m => { span[m[0] + ',' + m[1]] = m; for (let r = m[0]; r <= m[2]; r++) for (let c = m[1]; c <= m[3]; c++) if (r !== m[0] || c !== m[1]) skip.add(r + ',' + c); });
+    const MAXR = 40;
+    t.rows.slice(0, MAXR).forEach((row, r) => {
+      const tr = el('tr', { class: r < t.headerRows ? 'hd' : '' });
+      row.forEach((v, c) => {
+        if (skip.has(r + ',' + c)) return; const m = span[r + ',' + c];
+        const td = el(r < t.headerRows ? 'th' : 'td', { contenteditable: 'plaintext-only', spellcheck: 'false' }, v); if (m) { td.colSpan = m[3] - m[1] + 1; td.rowSpan = m[2] - m[0] + 1; }
+        if (parseNum(v) && r >= t.headerRows) td.classList.add('num');
+        td.oninput = () => { t.rows[r][c] = td.textContent; }; tr.append(td);
+      }); tbl.append(tr);
+    });
+    card.append(el('div', { class: 'tbscroll' }, tbl));
+    if (rows > MAXR) card.append(el('div', { class: 'hint' }, `Showing the first ${MAXR} rows — all ${rows} rows go into the Excel file.`));
+    box.append(card);
+  }
+  if (cache.size) { const c = [...cache.values()][0]; c.width = c.height = 0; }
+  updateTbCount();
+}
+function updateTbCount() {
+  const n = TB.tables.filter(t => t.include).length, r = TB.tables.filter(t => t.include).reduce((a, t) => a + t.rows.length, 0);
+  $('#tbRes').textContent = TB.tables.length ? `${n} of ${TB.tables.length} table(s) selected · ${r.toLocaleString()} rows` : '';
+  $('#tbXlsx').disabled = $('#tbCopy').disabled = !n;
+}
+async function analyseTables() {
+  need('tables'); await findTables(); await showTables();
+  const w = [];
+  if (TB.scanned.length) w.push(`Page${TB.scanned.length > 1 ? 's' : ''} ${TB.scanned.slice(0, 12).join(', ')}${TB.scanned.length > 12 ? '…' : ''} ${TB.scanned.length > 1 ? 'have' : 'has'} no real text — ${TB.scanned.length > 1 ? 'they look' : 'it looks'} scanned. Run <b>Scan cleanup</b> and then <b>Make searchable (OCR)</b> on the PDF first, then open the result here.`);
+  if (!TB.tables.length && !TB.scanned.length) w.push('No tables found. Try “Only tables with lines” or “Only text aligned in columns” under Detection, or check the page range.');
+  $('#tbWarn').innerHTML = w.map(x => `<div class="warn">⚠ ${x}</div>`).join('');
+  $('#tbOut').style.display = TB.tables.length ? '' : 'none';
+}
+function tbSheets() {
+  const sel = TB.tables.filter(t => t.include); if (!sel.length) throw new Error('Select at least one table.');
+  const how = $('#tbSheet').value, style = $('#tbStyle').checked, sheets = [];
+  const clean = t => t.rows.map(r => r.map(v => String(v || '').trim()));
+  const lab = t => tbLabel(t).replace('·', '–');
+  const stack = (list, name) => {
+    const rows = [], merges = [], sr = {}; list.forEach((t, k) => {
+      if (k) { rows.push([]); rows.push([]); } rows.push([lab(t)]); sr[rows.length - 1] = 'label'; const off = rows.length;
+      clean(t).forEach((r, i) => { rows.push(r); if (style && i < t.headerRows) sr[off + i] = 'head'; }); t.merges.forEach(m => merges.push([m[0] + off, m[1], m[2] + off, m[3]]));
+    }); return { name, rows, merges, styleRows: sr };
+  };
+  if (how === 'table') sel.forEach(t => { const sr = {}; if (style) for (let i = 0; i < t.headerRows; i++) sr[i] = 'head'; sheets.push({ name: `P${t.pages.length > 1 ? t.pages[0] + '-' + t.pages[t.pages.length - 1] : t.page} T${t.num}`, rows: clean(t), merges: t.merges, styleRows: sr, freeze: style && t.headerRows ? t.headerRows : 0, filter: style && t.headerRows ? t.headerRows : 0 }); });
+  else if (how === 'page') { const pages = [...new Set(sel.map(t => t.page))]; pages.forEach(p => sheets.push(stack(sel.filter(t => t.page === p), 'Page ' + p))); }
+  else sheets.push(stack(sel, 'Tables'));
+  return sheets;
+}
+$('#tbXlsx').onclick = () => guarded(async () => { const sh = tbSheets(); const blob = await makeXlsx2(sh, { numbers: $('#tbNum').checked }); download(blob, baseName(need('tables').name) + '-tables.xlsx'); toast(`Excel file saved (${sh.length} sheet${sh.length > 1 ? 's' : ''}).`); }, 'Creating Excel file…');
+$('#tbCopy').onclick = async () => { const t = TB.tables.filter(t => t.include).map(t => t.rows.map(r => r.map(v => String(v || '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n')).join('\n\n'); try { await navigator.clipboard.writeText(t); toast('Copied — paste into Excel.'); } catch (e) { const ta = el('textarea'); ta.value = t; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copied — paste into Excel.'); } };
+$('#tbFind').onclick = () => guarded(analyseTables, 'Looking for tables…');
+['tbMode', 'tbJoin'].forEach(id => $('#' + id).onchange = () => { if (S.tables) guarded(analyseTables, 'Looking for tables…'); });
+initSingle('tables', async () => { $('#tbOpts').style.display = ''; TB.tables = []; await analyseTables(); });
+
+/* ================= SCAN CLEANUP ================= */
+const SC = { items: [], cur: 0, timer: 0, gen: 0, last: null };
+const scOpts = () => ({ mode: $('#scMode').value, deskew: $('#scDeskew').checked, shadow: $('#scShadow').checked, edges: $('#scEdges').checked, speck: +$('#scSpeck').value, strength: +$('#scStr').value / 100, crop: $('#scCrop').checked, dpi: +$('#scDpi').value, rot: +$('#scRot').value, ocr: $('#scOcr').checked });
+function rotCanvas(c, deg) {
+  deg = ((deg % 360) + 360) % 360; if (!deg) return c;
+  const sw = deg % 180, r = el('canvas', { width: sw ? c.height : c.width, height: sw ? c.width : c.height }), g = r.getContext('2d');
+  g.translate(r.width / 2, r.height / 2); g.rotate(deg * Math.PI / 180); g.drawImage(c, -c.width / 2, -c.height / 2); c.width = c.height = 0; return r;
+}
+async function scCanvas(item, o, maxPx) {
+  let c; const sw = o.rot % 180; const pw = sw ? item.h : item.w;
+  if (item.kind === 'pdf') { const sc = Math.min(o.dpi / 72, maxPx / Math.max(item.w, item.h)); c = await renderPageToCanvas(item.pdf, item.no, sc); }
+  else {
+    const bmp = await createImageBitmap(item.file), f = Math.min(1, maxPx / Math.max(bmp.width, bmp.height), (o.dpi / 72 * item.w) / bmp.width);
+    c = el('canvas', { width: Math.max(1, Math.round(bmp.width * f)), height: Math.max(1, Math.round(bmp.height * f)) }); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+  }
+  c = rotCanvas(c, o.rot); return { c, dpi: c.width / (pw / 72) };
+}
+/* page skew from the ink: the angle at which text lines are sharpest */
+function scSkew(gray, W, H) {
+  const s = Math.max(1, Math.round(Math.max(W, H) / 1400)), pts = []; let n = 0;
+  for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) if (gray[y * W + x] < 150) n++;
+  if (n < 400) return 0; const stride = Math.max(1, Math.floor(n / 160000));
+  let q = 0; for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) if (gray[y * W + x] < 150 && (q++ % stride) === 0) pts.push(x / s, y / s);
+  const off = Math.ceil(W / s * 0.2) + 2, hist = new Float64Array(Math.ceil((H + W) / s) + 2 * off + 4);
+  const score = a => { const t = Math.tan(a * Math.PI / 180); hist.fill(0); for (let i = 0; i < pts.length; i += 2) hist[Math.round(pts[i + 1] - pts[i] * t) + off]++; let sc = 0; for (let i = 0; i < hist.length; i++) sc += hist[i] * hist[i]; return sc; };
+  let best = 0, bs = -1; for (let a = -10; a <= 10.001; a += 0.5) { const v = score(a); if (v > bs) { bs = v; best = a; } }
+  let b2 = best, s2 = bs; for (let a = best - 0.5; a <= best + 0.5001; a += 0.05) { const v = score(a); if (v > s2) { s2 = v; b2 = a; } }
+  const s0 = score(0); return s2 > s0 * 1.015 ? Math.round(b2 * 100) / 100 : 0;
+}
+/* clean one rendered page in place; returns {canvas, angle, specks, edge} */
+function scClean(c, o, dpi) {
+  const W = c.width, H = c.height, N = W * H; let g = c.getContext('2d', { willReadFrequently: true }); let img = g.getImageData(0, 0, W, H), d = img.data;
+  const lumAt = i => (d[i * 4] * 77 + d[i * 4 + 1] * 151 + d[i * 4 + 2] * 28) >> 8;
+  const res = { angle: 0, specks: 0, edge: false };
+  /* 1. dark scanner edges: dark areas that touch the border */
+  const edge = new Uint8Array(N);
+  if (o.edges) {
+    const lim = Math.round(0.18 * Math.min(W, H)), st = new Int32Array(N); let sp = 0, cnt = 0;
+    const push = (x, y) => { const i = y * W + x; if (!edge[i] && lumAt(i) < 75 && Math.min(x, y, W - 1 - x, H - 1 - y) <= lim) { edge[i] = 1; st[sp++] = i; } };
+    for (let x = 0; x < W; x++) { push(x, 0); push(x, H - 1); } for (let y = 0; y < H; y++) { push(0, y); push(W - 1, y); }
+    while (sp) { const i = st[--sp], x = i % W, y = (i - x) / W; cnt++; if (x > 0) push(x - 1, y); if (x < W - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < H - 1) push(x, y + 1); }
+    if (cnt < 0.0006 * N) edge.fill(0); else {
+      res.edge = true; const r = Math.max(2, Math.round(dpi / 50)), tmp = new Uint8Array(N); // grow so soft edges go too
+      for (let y = 0; y < H; y++) { let last = -1e9; for (let x = 0; x < W; x++) { if (edge[y * W + x]) last = x; } last = -1e9; for (let x = 0; x < W; x++) { if (edge[y * W + x]) last = x; if (x - last <= r) tmp[y * W + x] = 1; } last = 1e9; for (let x = W - 1; x >= 0; x--) { if (edge[y * W + x]) last = x; if (last - x <= r) tmp[y * W + x] = 1; } }
+      for (let x = 0; x < W; x++) { let last = -1e9; for (let y = 0; y < H; y++) { if (tmp[y * W + x]) last = y; if (y - last <= r) edge[y * W + x] = 1; } last = 1e9; for (let y = H - 1; y >= 0; y--) { if (tmp[y * W + x]) last = y; if (last - y <= r) edge[y * W + x] = 1; } }
+    }
+  }
+  /* 2. paper brightness map -> even lighting, white paper */
+  const color = o.mode === 'color', chs = color ? 3 : 1;
+  const gains = []; // per channel: Float32Array grid
+  const b = Math.max(12, Math.round(dpi / 6)), gw = Math.ceil(W / b), gh = Math.ceil(H / b);
+  if (o.shadow || color) {
+    for (let ch = 0; ch < chs; ch++) {
+      const bg = new Float32Array(gw * gh).fill(-1), hist = new Uint32Array(256);
+      for (let by = 0; by < gh; by++) for (let bx = 0; bx < gw; bx++) {
+        hist.fill(0); let cnt = 0; const y1 = Math.min(H, (by + 1) * b), x1 = Math.min(W, (bx + 1) * b);
+        for (let y = by * b; y < y1; y++) for (let x = bx * b; x < x1; x++) { const i = y * W + x; if (edge[i]) continue; hist[color ? d[i * 4 + ch] : lumAt(i)]++; cnt++; }
+        if (cnt < 0.2 * b * b) continue; let acc = 0, tgt = cnt * 0.15, v = 255; for (v = 255; v > 0; v--) { acc += hist[v]; if (acc >= tgt) break; } bg[by * gw + bx] = v;
+      }
+      const valid = [...bg].filter(v => v >= 0).sort((p, q) => p - q), med = valid.length ? valid[valid.length >> 1] : 255;
+      if (!o.shadow) bg.fill(med); // colour only: one white point for the whole page
+      for (let k = 0; k < 4 && bg.includes(-1); k++) { const nb = bg.slice(); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (bg[y * gw + x] < 0) { let s = 0, m = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw && bg[yy * gw + xx] >= 0) { s += bg[yy * gw + xx]; m++; } } if (m) nb[y * gw + x] = s / m; } bg.set(nb); }
+      for (let i = 0; i < bg.length; i++) if (bg[i] < 0) bg[i] = med;
+      for (let pass = 0; pass < 2; pass++) { const nb = bg.slice(); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let s = 0, m = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) { s += bg[yy * gw + xx]; m++; } } nb[y * gw + x] = s / m; } bg.set(nb); }
+      gains.push(bg);
+    }
+  }
+  const gainAt = (grid, x, y) => { const fx = Math.min(gw - 1, Math.max(0, (x + 0.5) / b - 0.5)), fy = Math.min(gh - 1, Math.max(0, (y + 0.5) / b - 0.5)); const x0 = fx | 0, y0 = fy | 0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1), tx = fx - x0, ty = fy - y0;
+    const v = (grid[y0 * gw + x0] * (1 - tx) + grid[y0 * gw + x1] * tx) * (1 - ty) + (grid[y1 * gw + x0] * (1 - tx) + grid[y1 * gw + x1] * tx) * ty; return 255 / Math.max(v, 110); };
+  if (gains.length || res.edge) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, k = i * 4;
+    if (edge[i]) { d[k] = d[k + 1] = d[k + 2] = 255; continue; }
+    if (!gains.length) continue;
+    if (color) { d[k] = Math.min(255, d[k] * gainAt(gains[0], x, y)); d[k + 1] = Math.min(255, d[k + 1] * gainAt(gains[1], x, y)); d[k + 2] = Math.min(255, d[k + 2] * gainAt(gains[2], x, y)); }
+    else { const gn = gainAt(gains[0], x, y); d[k] = Math.min(255, d[k] * gn); d[k + 1] = Math.min(255, d[k + 1] * gn); d[k + 2] = Math.min(255, d[k + 2] * gn); }
+  }
+  /* 3. straighten */
+  if (o.deskew) {
+    const gr = new Uint8Array(N); for (let i = 0; i < N; i++) gr[i] = lumAt(i);
+    const ang = scSkew(gr, W, H);
+    if (Math.abs(ang) >= 0.15) {
+      g.putImageData(img, 0, 0); const r = el('canvas', { width: W, height: H }), rg = r.getContext('2d'); rg.fillStyle = '#fff'; rg.fillRect(0, 0, W, H); rg.imageSmoothingQuality = 'high';
+      rg.translate(W / 2, H / 2); rg.rotate(-ang * Math.PI / 180); rg.translate(-W / 2, -H / 2); rg.drawImage(c, 0, 0);
+      g.drawImage(r, 0, 0); r.width = r.height = 0; img = g.getImageData(0, 0, W, H); d = img.data; res.angle = ang;
+    }
+  }
+  /* 4. contrast / black & white */
+  const s = o.strength, lum = new Uint8Array(N);
+  if (o.mode === 'bw') {
+    const T = 110 + 110 * s;
+    for (let i = 0; i < N; i++) { const v = lumAt(i) < T ? 0 : 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; lum[i] = v; }
+  } else {
+    const lo = Math.round(30 * s), hi = Math.round(250 - 60 * s), gam = 1 + 0.6 * s, lut = new Uint8Array(256);
+    for (let v = 0; v < 256; v++) lut[v] = Math.round(255 * Math.pow(Math.min(1, Math.max(0, (v - lo) / (hi - lo))), gam));
+    for (let i = 0, k = 0; i < N; i++, k += 4) {
+      if (o.mode === 'gray') { const v = lut[lumAt(i)]; d[k] = d[k + 1] = d[k + 2] = v; lum[i] = v; }
+      else { d[k] = lut[d[k]]; d[k + 1] = lut[d[k + 1]]; d[k + 2] = lut[d[k + 2]]; lum[i] = (d[k] * 77 + d[k + 1] * 151 + d[k + 2] * 28) >> 8; }
+    }
+  }
+  /* 5. specks: tiny isolated dark dots */
+  if (o.speck > 0) {
+    const A = Math.max(2, Math.round(o.speck * Math.pow(dpi / 200, 2))), seen = new Uint8Array(N), st = new Int32Array(N), keep = new Int32Array(A + 1);
+    for (let i0 = 0; i0 < N; i0++) {
+      if (seen[i0] || lum[i0] >= 150) continue;
+      let sp = 0, n = 0; st[sp++] = i0; seen[i0] = 1;
+      while (sp) { const i = st[--sp]; if (n <= A) keep[n] = i; n++; const x = i % W, y = (i - x) / W;
+        for (let dy = -1; dy <= 1; dy++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; for (let dx = -1; dx <= 1; dx++) { const xx = x + dx; if (xx < 0 || xx >= W) continue; const j = yy * W + xx; if (!seen[j] && lum[j] < 150) { seen[j] = 1; st[sp++] = j; } } } }
+      let alone = n <= A;
+      if (alone) { // only dust that sits away from any writing (dots of i and full stops stay)
+        let bx0 = W, by0 = H, bx1 = 0, by1 = 0; for (let q = 0; q < n; q++) { const i = keep[q], x = i % W, y = (i - x) / W; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+        const R = Math.max(4, Math.round(dpi / 25)); let ink = 0;
+        for (let y = Math.max(0, by0 - R); y <= Math.min(H - 1, by1 + R) && alone; y++) for (let x = Math.max(0, bx0 - R); x <= Math.min(W - 1, bx1 + R); x++) if (lum[y * W + x] < 150) ink++;
+        if (ink > n) alone = false;
+      }
+      if (alone) { res.specks++; for (let q = 0; q < n; q++) { const i = keep[q], x = i % W, y = (i - x) / W; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || xx >= W || yy < 0 || yy >= H) continue; const j = yy * W + xx, k = j * 4; if (lum[j] < 235) { d[k] = d[k + 1] = d[k + 2] = 255; } } } }
+    }
+  }
+  g.putImageData(img, 0, 0);
+  /* 6. crop to the writing */
+  if (o.crop) {
+    let x0 = W, y0 = H, x1 = -1, y1 = -1, n = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; if ((d[k] * 77 + d[k + 1] * 151 + d[k + 2] * 28) >> 8 < 190) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    if (n > 40) { const m = Math.round(0.03 * Math.min(W, H)); x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W - 1, x1 + m); y1 = Math.min(H - 1, y1 + m);
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1; if (cw * ch < 0.97 * N) { const r = el('canvas', { width: cw, height: ch }); r.getContext('2d').drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch); c.width = c.height = 0; res.canvas = r; return res; } }
+  }
+  res.canvas = c; return res;
+}
+async function scLoad(files) {
+  const items = [];
+  for (const f of files) {
+    if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+      const bytes = await readFile(f), pdf = await openPdfJs(bytes, f.name);
+      for (let i = 1; i <= pdf.numPages; i++) { const p = await pdf.getPage(i), v = p.getViewport({ scale: 1 }); items.push({ kind: 'pdf', pdf, no: i, w: v.width, h: v.height, name: f.name }); p.cleanup(); }
+    } else if (/^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp|gif|tiff?)$/i.test(f.name)) {
+      const bmp = await createImageBitmap(f); items.push({ kind: 'img', file: f, w: 595.28, h: 595.28 * bmp.height / bmp.width, name: f.name }); bmp.close && bmp.close();
+    }
+  }
+  if (!items.length) throw new Error('Please choose a scanned PDF or images.');
+  SC.items = items; SC.cur = 0; SC.last = null; $('#scOpts').style.display = ''; $('#scOut').textContent = '';
+  const nf = new Set(items.map(i => i.name)).size;
+  $('#scSlot').innerHTML = ''; $('#scSlot').append(el('div', { class: 'fileinfo' }, '🧹', el('span', { class: 'name' }, nf === 1 ? items[0].name : nf + ' files'), el('span', { class: 'muted' }, `${items.length} page${items.length > 1 ? 's' : ''}`), el('button', { class: 'btn sm', onclick: () => $('[data-drop="scan"]').click() }, 'Change')));
+  $('#scDrop').style.display = 'none'; await scPreview();
+}
+makeDrop($('[data-drop="scan"]'), '.pdf,application/pdf,image/*', true, files => guarded(() => scLoad(files), 'Opening…'));
+function scSchedule() { clearTimeout(SC.timer); SC.timer = setTimeout(() => scPreview().catch(e => console.warn(e)), 250); }
+async function scPreview() {
+  if (!SC.items.length) return; const my = ++SC.gen, o = scOpts(), item = SC.items[SC.cur];
+  $('#scNav').textContent = `Page ${SC.cur + 1} of ${SC.items.length}`; $('#scStat').textContent = 'Working…';
+  const { c, dpi } = await scCanvas(item, { ...o, dpi: 110 }, 1250); if (my !== SC.gen) { c.width = c.height = 0; return; }
+  const before = $('#scBefore'); before.width = c.width; before.height = c.height; before.getContext('2d').drawImage(c, 0, 0);
+  await tick(); const r = scClean(c, o, dpi); if (my !== SC.gen) return;
+  const after = $('#scAfter'); after.width = r.canvas.width; after.height = r.canvas.height; after.getContext('2d').drawImage(r.canvas, 0, 0);
+  $('#scStat').textContent = [r.angle ? `Straightened by ${Math.abs(r.angle)}°` : 'No tilt found', r.edge ? 'dark edges removed' : '', o.speck ? `${r.specks} speck${r.specks === 1 ? '' : 's'} removed` : ''].filter(Boolean).join(' · ');
+}
+['scMode', 'scDeskew', 'scShadow', 'scEdges', 'scSpeck', 'scCrop', 'scRot'].forEach(id => $('#' + id).addEventListener('change', scSchedule)); $('#scStr').addEventListener('input', scSchedule);
+$('#scPrev').onclick = () => { if (SC.items.length) { SC.cur = (SC.cur + SC.items.length - 1) % SC.items.length; scPreview(); } };
+$('#scNext').onclick = () => { if (SC.items.length) { SC.cur = (SC.cur + 1) % SC.items.length; scPreview(); } };
+async function scEncode(doc, c, o, wPts, hPts) {
+  const page = doc.addPage([wPts, hPts]);
+  if (o.mode === 'bw') {
+    const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data, rb = (W + 7) >> 3, packed = new Uint8Array(rb * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4] > 127) packed[y * rb + (x >> 3)] |= 0x80 >> (x & 7);
+    const ref = doc.context.register(doc.context.flateStream(packed, { Type: 'XObject', Subtype: 'Image', Width: W, Height: H, ColorSpace: 'DeviceGray', BitsPerComponent: 1 }));
+    const key = 'Scan' + doc.getPageCount(); page.node.setXObject(PDFLib.PDFName.of(key), ref);
+    page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(wPts, 0, 0, hPts, 0, 0), PDFLib.drawObject(key), PDFLib.popGraphicsState());
+  } else {
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82)), im = await doc.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+    page.drawImage(im, { x: 0, y: 0, width: wPts, height: hPts });
+  }
+}
+async function scRun() {
+  if (!SC.items.length) throw new Error('Please choose a scanned PDF or images first.');
+  const o = scOpts(), idx = parseRange($('#scRange').value, SC.items.length); if (!idx.length) throw new Error('That page range has no pages.');
+  const doc = await PDFLib.PDFDocument.create(); let n = 0, tilt = 0, specks = 0;
+  for (const i of idx) {
+    $('#busyText').textContent = `Cleaning page ${++n} of ${idx.length}…`; await tick();
+    const it = SC.items[i], { c, dpi } = await scCanvas(it, o, 3600), W0 = c.width, sw = o.rot % 180, pw = sw ? it.h : it.w, ph = sw ? it.w : it.h;
+    const r = scClean(c, o, dpi); if (r.angle) tilt++; specks += r.specks;
+    const cv = r.canvas; await scEncode(doc, cv, o, cv.width * pw / W0, cv.height * pw / W0); cv.width = cv.height = 0; void ph;
+  }
+  let bytes = await doc.save();
+  if (o.ocr) { const r = await applyOcrPdf(bytes, { name: 'scan.pdf', skipText: false, label: 'OCR — ' }); bytes = r.bytes; }
+  const name = baseName(SC.items[0].name) + '-cleaned.pdf'; SC.last = { name, bytes }; download(bytes, name); $('#scOpen').style.display = '';
+  $('#scOut').textContent = `Done ✓ ${idx.length} page(s) · ${fmtSize(bytes.length)}` + (tilt ? ` · ${tilt} straightened` : '') + (o.speck ? ` · ${specks} specks removed` : '') + (o.ocr ? ' · searchable' : '');
+}
+$('#scGo').onclick = () => guarded(scRun, 'Cleaning scan…');
+$('#scOpen').onclick = () => SC.last && guarded(() => openInViewer(new File([SC.last.bytes], SC.last.name, { type: 'application/pdf' }), SC.last.bytes), 'Opening…');
+$('#scDpi').addEventListener('change', () => { }); 
+
+/* >>>rich */
+/* ================= PAGE CONTENT MODEL (shared by PDF→Word and PDF→PowerPoint) ================= */
+const fontCache = new WeakMap();
+function fontInfo(page, name, styles) {
+  let m = fontCache.get(page); if (!m) fontCache.set(page, m = {}); if (m[name]) return m[name];
+  let f = null; try { f = page.commonObjs.get(name); } catch (e) { }
+  const raw = ((f && f.name) || (styles[name] && styles[name].fontFamily) || '').replace(/^[A-Z]{6}\+/, '');
+  const bold = !!(f && f.bold) || /bold|black|heavy|semibold|demi/i.test(raw), italic = !!(f && f.italic) || /italic|oblique/i.test(raw);
+  let fam = raw.replace(/[-,_ ]?(bold|italic|oblique|regular|roman|semibold|demi|black|heavy|light|medium|mt|ps|psmt|condensed)/ig, '').replace(/[-,_]+$/, '').trim();
+  if ((f && f.isMonospace) || /courier|mono|consolas/i.test(raw)) fam = 'Courier New';
+  else if (!fam || /^(sans-serif|serif|g_d\d)/i.test(fam) || /^[a-z]_[a-z0-9_]+$/i.test(fam)) fam = (f && f.isSerifFont) || (styles[name] && /serif/i.test(styles[name].fontFamily) && !/sans/i.test(styles[name].fontFamily)) ? 'Times New Roman' : 'Arial';
+  else if (/^(helvetica|arial)/i.test(fam)) fam = 'Arial'; else if (/^times/i.test(fam)) fam = 'Times New Roman';
+  return m[name] = { bold, italic, fam };
+}
+async function richPage(page, opts = {}) {
+  const vp = page.getViewport({ scale: 1 }), ol = await page.getOperatorList(), tc = await page.getTextContent();
+  const segs = [];
+  for (const it of tc.items) {
+    if (!it.str || !it.str.trim()) continue; const m = pdfjsLib.Util.transform(vp.transform, it.transform);
+    if (Math.abs(m[1]) > 0.01 && Math.abs(m[0]) < 0.01) continue;
+    const fs = Math.hypot(m[2], m[3]) || 10, fi = fontInfo(page, it.fontName, tc.styles), W = it.width * vp.scale;
+    segs.push({ text: it.str.replace(/\s+$/, '').replace(/^\s+/, '').replace(/\uF0B7|\uF0A7|\uF076|\uF0D8|\uF0FC/g, c => ({ '\uF0A7': '▪', '\uF0D8': '➢', '\uF0FC': '✓' }[c] || '•')).replace(/[\uE000-\uF8FF]/g, '•'), x0: m[4] + (it.str.length - it.str.trimStart().length) * W / it.str.length * 0, x1: m[4] + W, base: m[5], fs, ...fi, y0: m[5] - fs * 0.8, y1: m[5] + fs * 0.2, h: fs * 0.7 });
+  }
+  /* two-column pages: a vertical gutter (almost) no text crosses -> build lines per column */
+  const gutterOf = list => {
+    if (list.length < 30) return null; const L = Math.min(...list.map(s => s.x0)), R = Math.max(...list.map(s => s.x1)), tw = R - L; if (tw < 200) return null;
+    let best = null; for (let gx = L + 0.3 * tw; gx <= L + 0.7 * tw; gx += 2) {
+      const cross = list.filter(s => s.x0 < gx - 5 && s.x1 > gx + 5).length, left = list.filter(s => s.x1 <= gx + 5).length, right = list.filter(s => s.x0 >= gx - 5).length;
+      if (cross <= 0.06 * list.length && left >= 0.3 * list.length && right >= 0.3 * list.length && (!best || cross < best.cross || (cross === best.cross && Math.abs(gx - (L + tw / 2)) < Math.abs(best.gx - (L + tw / 2))))) best = { gx, cross };
+    } return best && best.gx;
+  };
+  const gx = gutterOf(segs), groups = gx == null ? [groupRows(segs)] : [groupRows(segs.filter(s => s.x0 < gx - 5 && s.x1 > gx + 5)), groupRows(segs.filter(s => s.x1 <= gx + 5)), groupRows(segs.filter(s => s.x0 >= gx - 5 && !(s.x0 < gx - 5 && s.x1 > gx + 5)))];
+  const lines = groups.flat().map(ws => {
+    const runs = []; let prev = null;
+    for (const s of ws) {
+      const gap = prev ? s.x0 - prev.x1 : 0, same = prev && s.bold === prev.bold && s.italic === prev.italic && s.fam === prev.fam && Math.abs(s.fs - prev.fs) < 0.6;
+      if (prev && same && gap < 2.2 * s.fs) { const sp = gap > 0.18 * s.fs && !/\s$/.test(prev.text) ? ' ' : ''; prev.text += sp + s.text; prev.x1 = s.x1; prev.chars += s.text.length; }
+      else { const r = { text: (prev && gap > 0.18 * s.fs && !/\s$/.test(prev.text) ? ' ' : '') + s.text, x0: s.x0, x1: s.x1, fs: s.fs, bold: s.bold, italic: s.italic, fam: s.fam, base: s.base, chars: s.text.length, gapBefore: prev ? gap : 0 }; runs.push(r); prev = r; continue; }
+    }
+    const chars = runs.reduce((a, r) => a + r.chars, 0), fs = runs.reduce((a, r) => a + r.fs * r.chars, 0) / chars;
+    return { runs, x0: Math.min(...runs.map(r => r.x0)), x1: Math.max(...runs.map(r => r.x1)), base: runs.reduce((a, r) => a + r.base * r.chars, 0) / chars, fs, y0: Math.min(...ws.map(w => w.y0)), y1: Math.max(...ws.map(w => w.y1)), chars, tab: runs.some(r => r.gapBefore > 2.2 * fs) };
+  });
+  const words = await pdfPageWords(page);
+  let tables = []; if (opts.tables !== false) { try { const R = await pageRulings(page, vp, ol); tables = ruledTables(R, words); const taken = tables.map(t => t.bbox); const rest = words.filter(w => { const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2; return !taken.some(b => cx >= b.x0 - 2 && cx <= b.x1 + 2 && cy >= b.y0 - 2 && cy <= b.y1 + 2); }); tables = tables.concat(alignedTables(rest)); } catch (e) { console.warn('tables', e); } }
+  tables.forEach(t => { t.headerRows = headerRowCount(t.rows); });
+  const images = opts.images === false ? [] : await pageImages(page, vp, ol);
+  for (const m of images) { m.data = await imgBlob(m.obj); m.obj = null; } images.splice(0, images.length, ...images.filter(m => m.data));
+  return { W: vp.width, H: vp.height, lines, tables, images, words };
+}
+/* pictures placed on the page: position from the drawing matrix */
+async function pageImages(page, vp, ol) {
+  const O = pdfjsLib.OPS, out = []; let ctm = [1, 0, 0, 1, 0, 0]; const st = [];
+  const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    const fn = ol.fnArray[i], a = ol.argsArray[i];
+    if (fn === O.save) st.push(ctm.slice()); else if (fn === O.restore) { if (st.length) ctm = st.pop(); } else if (fn === O.transform) ctm = mul(ctm, a);
+    else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.paintImageXObjectRepeat) {
+      const M = pdfjsLib.Util.transform(vp.transform, ctm), pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => [M[0] * u + M[2] * v + M[4], M[1] * u + M[3] * v + M[5]]);
+      const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+      if (Math.abs(M[1]) > 0.05 || Math.abs(M[2]) > 0.05) continue; // rotated pictures are skipped
+      let obj = null;
+      if (fn === O.paintInlineImageXObject) obj = a[0]; else { const id = a[0], store = id.startsWith('g_') ? page.commonObjs : page.objs; obj = await new Promise(res => { try { store.get(id, res); } catch (e) { res(null); } setTimeout(() => res(null), 3000); }); }
+      if (!obj || obj.width < 20 || obj.height < 20 || x1 - x0 < 12 || y1 - y0 < 12) continue;
+      out.push({ x0, x1, y0, y1, obj });
+    }
+  }
+  return out;
+}
+async function imgBlob(obj) { const c = imgObjToCanvas(obj); if (!c) return null; const big = c.width * c.height > 90000; const b = await canvasToBlob(c, big ? 'image/jpeg' : 'image/png', 0.9); const r = { blob: b, bytes: new Uint8Array(await b.arrayBuffer()), ext: big ? 'jpeg' : 'png', w: c.width, h: c.height }; c.width = c.height = 0; return r; }
+/* reading order: lines, tables and pictures, with two-column pages handled */
+function orderBlocks(pm, opts = {}) {
+  const items = [];
+  const inTable = (x, y) => pm.tables.some(t => x >= t.bbox.x0 - 2 && x <= t.bbox.x1 + 2 && y >= t.bbox.y0 - 2 && y <= t.bbox.y1 + 2);
+  const inImg = (x, y) => opts.keepTextOverImages ? false : pm.images.some(m => x >= m.x0 && x <= m.x1 && y >= m.y0 && y <= m.y1);
+  for (const l of pm.lines) { const cx = (l.x0 + l.x1) / 2, cy = (l.y0 + l.y1) / 2; if (inTable(cx, cy) || inImg(cx, cy)) continue; items.push({ k: 'line', l, x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1 }); }
+  pm.tables.forEach(t => items.push({ k: 'table', t, ...t.bbox })); pm.images.forEach(m => items.push({ k: 'image', m, x0: m.x0, x1: m.x1, y0: m.y0, y1: m.y1 }));
+  items.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+  // two columns: a vertical gutter that no narrow line crosses
+  const lns = items.filter(i => i.k === 'line'); if (lns.length < 8) return items;
+  const L = Math.min(...lns.map(i => i.x0)), R = Math.max(...lns.map(i => i.x1)), tw = R - L; if (tw < 200) return items;
+  const narrow = lns.filter(i => i.x1 - i.x0 < 0.55 * tw); if (narrow.length < 0.5 * lns.length) return items;
+  let best = null; for (let gx = L + 0.3 * tw; gx <= L + 0.7 * tw; gx += 2) {
+    const cross = narrow.filter(i => i.x0 < gx - 6 && i.x1 > gx + 6).length, left = narrow.filter(i => i.x1 <= gx + 6).length, right = narrow.filter(i => i.x0 >= gx - 6).length;
+    if (!cross && left >= 0.25 * lns.length && right >= 0.25 * lns.length) { if (!best || Math.abs(gx - (L + tw / 2)) < Math.abs(best - (L + tw / 2))) best = gx; }
+  }
+  if (best == null) return items;
+  const side = i => i.x1 <= best + 6 ? 'L' : i.x0 >= best - 6 ? 'R' : 'F'; items.forEach(i => { i.side = side(i); });
+  const out = []; let zoneL = [], zoneR = [];
+  const flush = () => { out.push(...zoneL, ...zoneR); zoneL = []; zoneR = []; };
+  for (const i of items) { const s = side(i); if (s === 'F') { flush(); out.push(i); } else (s === 'L' ? zoneL : zoneR).push(i); }
+  flush(); return out;
+}
+
+/* <<<rich */
+/* >>>word */
+/* ================= PDF -> WORD ================= */
+const BULLET_RE = /^([•▪●○◦·■□▫–—\-*\uE000-\uF8FF]|\(?\d{1,3}[.)]|\(?[a-zA-Z][.)])\s/;
+function bodySizeOf(models) { const a = []; models.forEach(m => m.lines.forEach(l => a.push([l.fs, l.chars]))); a.sort((p, q) => p[0] - q[0]); const tot = a.reduce((s, x) => s + x[1], 0); let c = 0; for (const [fs, n] of a) { c += n; if (c >= tot / 2) return fs; } return 11; }
+function dropRepeated(models) {
+  const norm = t => t.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim(), cnt = new Map();
+  const edge = (l, H) => l.y1 < 0.08 * H || l.y0 > 0.92 * H;
+  models.forEach(m => { const seen = new Set(); m.lines.forEach(l => { if (edge(l, m.H)) { const k = norm(l.runs.map(r => r.text).join(' ')); if (!seen.has(k)) { seen.add(k); cnt.set(k, (cnt.get(k) || 0) + 1); } } }); });
+  const pn = /^\W*(page\s*)?#(\s*(of|\/)\s*#)?\W*$/; let n = 0;
+  models.forEach(m => { m.lines = m.lines.filter(l => { if (!edge(l, m.H)) return true; const k = norm(l.runs.map(r => r.text).join(' ')); const drop = pn.test(k) || (models.length > 1 && cnt.get(k) >= Math.max(2, 0.5 * models.length)); if (drop) n++; return !drop; }); });
+  return n;
+}
+function pagesToBlocks(models, o) {
+  const body = bodySizeOf(models), blocks = [], hsizes = new Set(), st = { paras: 0, tables: 0, images: 0 };
+  models.forEach(m => m.lines.forEach(l => { if (l.fs >= 1.22 * body && l.chars < 160) hsizes.add(Math.round(l.fs)); }));
+  const hs = [...hsizes].sort((a, b) => b - a), level = l => { const i = hs.indexOf(Math.round(l.fs)); return i < 0 ? 0 : Math.min(3, i + 1); };
+  models.forEach((pm, pi) => {
+    const items = orderBlocks(pm), start = blocks.length, lns = items.filter(i => i.k === 'line');
+    const marg = s => { const a = lns.filter(i => s === 'F' || !i.side || i.side === 'F' ? true : i.side === s); const b = a.length ? a : lns; return { ML: b.length ? Math.min(...b.map(i => i.x0)) : 56, MR: b.length ? Math.max(...b.map(i => i.x1)) : pm.W - 56 }; };
+    const M = { L: marg('L'), R: marg('R'), F: marg('F') }; const gM = marg('F');
+    let P = null, prevL = null;
+    for (const it of items) {
+      if (it.k !== 'line') {
+        P = null; prevL = null;
+        if (it.k === 'table') { const t = it.t, inside = pm.lines.filter(l => l.x0 >= t.bbox.x0 - 2 && l.x1 <= t.bbox.x1 + 2 && l.y0 >= t.bbox.y0 - 2 && l.y1 <= t.bbox.y1 + 2); t.fs = inside.length ? median(inside.map(l => l.fs)) : body; t.fam = inside.length ? inside[0].runs[0].fam : 'Arial'; blocks.push({ type: 'table', t, W: pm.W, ML: gM.ML, MR: gM.MR }); st.tables++; }
+        else { blocks.push({ type: 'img', m: it.m, W: pm.W, ML: gM.ML, MR: gM.MR }); st.images++; }
+        continue;
+      }
+      const l = it.l, text = l.runs.map(r => r.text).join(' '), mm = M[it.side || 'F'] || gM, tw = mm.MR - mm.ML;
+      const lvl = level(l) || (l.runs.every(r => r.bold) && l.chars < 90 && l.fs >= 1.05 * body ? 4 : 0);
+      let merge = false;
+      if (P && prevL && !prevL.tab && !l.tab && (it.side || 'F') === P.side) {
+        const a = prevL, d = l.base - a.base, first = P.lines === 1;
+        const aligned = Math.abs(l.x0 - a.x0) < 4 || (first && Math.abs(l.x0 - mm.ML) < 4 && a.x0 > l.x0) || (first && BULLET_RE.test(a.runs.map(r => r.text).join(' ') + ' ') && l.x0 > a.x0 && l.x0 - a.x0 < 40);
+        const fw = (text.split(/\s+/)[0] || '').length * 0.52 * l.fs, full = (mm.MR - a.x1) < fw * 1.15 + 0.3 * l.fs || a.x1 >= mm.MR - 0.04 * tw, centered = Math.abs((a.x0 + a.x1) / 2 - (mm.ML + mm.MR) / 2) < 8 && a.x0 - mm.ML > 18;
+        merge = d > 0.7 * a.fs && d < 1.75 * a.fs && Math.abs(l.fs - a.fs) < 0.12 * a.fs && aligned && full && !centered && !BULLET_RE.test(text + ' ') && P.lvl === lvl;
+      }
+      if (merge) {
+        const last = P.runs[P.runs.length - 1], r0 = l.runs[0];
+        if (/[A-Za-z]-$/.test(last.text) && /^[a-z]/.test(r0.text)) last.text = last.text.slice(0, -1); else last.text += ' ';
+        P.runs.push(...l.runs.map(r => ({ ...r, gapBefore: 0 }))); P.lines++; P.x1 = Math.max(P.x1, l.x1);
+      } else {
+        const mk = l.runs.length > 1 && /^([•▪●○◦·■□▫–—*\uE000-\uF8FF-]|\(?\d{1,3}[.)]|\(?[a-zA-Z][.)])$/.test(l.runs[0].text.trim()) ? l.runs[1].x0 - l.runs[0].x0 : 0;
+        P = { bullet: mk, type: 'p', runs: l.runs.map(r => ({ ...r })), lines: 1, lvl, x0: l.x0, x1: l.x1, fs: l.fs, tab: l.tab, side: it.side || 'F', ML: mm.ML, MR: mm.MR, before: prevL ? Math.min(40, Math.max(0, (l.base - prevL.base) - 1.2 * prevL.fs)) : 0 };
+        blocks.push(P); st.paras++;
+      }
+      prevL = l;
+    }
+    if (blocks.length > start && pi > 0 && o.breaks) blocks[start].pageStart = true;
+  });
+  return { blocks, body, st };
+}
+async function makeDocxRich(blocks, pm0, body) {
+  const zip = new JSZip(), media = []; const tw = v => Math.round(v * 20);
+  const W = pm0.W, H = pm0.H, bl = blocks.filter(b => b.type === 'p');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ml = clamp(bl.length ? Math.min(...bl.map(b => b.ML)) : 56, 28, 150), mr = clamp(bl.length ? W - Math.max(...bl.map(b => b.MR)) : 56, 28, 150);
+  const textW = W - ml - mr;
+  const rpr = r => `<w:rPr><w:rFonts w:ascii="${xmlEsc(r.fam)}" w:hAnsi="${xmlEsc(r.fam)}" w:cs="${xmlEsc(r.fam)}"/>${r.bold ? '<w:b/><w:bCs/>' : ''}${r.italic ? '<w:i/><w:iCs/>' : ''}<w:sz w:val="${Math.round(r.fs * 2)}"/><w:szCs w:val="${Math.round(r.fs * 2)}"/></w:rPr>`;
+  const runX = (r, tab) => (tab ? '<w:r><w:tab/></w:r>' : '') + `<w:r>${rpr(r)}<w:t xml:space="preserve">${xmlEsc(r.text)}</w:t></w:r>`;
+  let id = 1, body_ = '';
+  for (const b of blocks) {
+    if (b.type === 'p') {
+      const rs = []; for (const r of b.runs) { const p = rs[rs.length - 1]; if (p && !(r.gapBefore > 2.2 * b.fs) && p.bold === r.bold && p.italic === r.italic && p.fam === r.fam && Math.abs(p.fs - r.fs) < 0.6) p.text += (/\s$/.test(p.text) || /^\s/.test(r.text) ? '' : ' ') + r.text; else rs.push({ ...r }); }
+      const mid = (b.x0 + b.x1) / 2, cen = (b.ML + b.MR) / 2, wide = b.MR - b.ML;
+      const align = Math.abs(mid - cen) < 8 && b.x0 - b.ML > 18 && !b.tab ? 'center' : (b.MR - b.x1 < 4 && b.x0 - b.ML > 0.35 * wide && !b.tab ? 'right' : '');
+      const ind = !align && b.x0 - b.ML > 8 ? tw(b.x0 - b.ML) : 0, bw = b.bullet > 4 ? b.bullet : 0;
+      const tabs = b.tab ? rs.filter(r => r.gapBefore > 2.2 * b.fs).map(r => `<w:tab w:val="left" w:pos="${tw(r.x0 - b.ML)}"/>`).join('') : '';
+      body_ += `<w:p><w:pPr>${b.lvl && b.lvl < 4 ? `<w:pStyle w:val="Heading${b.lvl}"/>` : ''}${b.pageStart ? '<w:pageBreakBefore/>' : ''}${tabs ? `<w:tabs>${tabs}</w:tabs>` : ''}<w:spacing w:before="${tw(b.before)}" w:after="0"/>${bw ? `<w:ind w:left="${tw(b.x0 - b.ML + bw)}" w:hanging="${tw(bw)}"/>` : ind ? `<w:ind w:left="${ind}"/>` : ''}${align ? `<w:jc w:val="${align}"/>` : ''}</w:pPr>${rs.map((r, k) => runX(k === 1 && bw ? { ...r, text: r.text.trimStart() } : r, (b.tab && r.gapBefore > 2.2 * b.fs) || (bw && k === 1))).join('')}</w:p>`;
+    } else if (b.type === 'img') {
+      const im = b.m.data; if (!im) continue; const n = media.length + 1; media.push({ n, ...im });
+      let w = b.m.x1 - b.m.x0, h = b.m.y1 - b.m.y0; if (w > textW) { h *= textW / w; w = textW; }
+      const cx = Math.round(w * 12700), cy = Math.round(h * 12700), centered = Math.abs((b.m.x0 + b.m.x1) / 2 - W / 2) < 12;
+      body_ += `<w:p><w:pPr>${b.pageStart ? '<w:pageBreakBefore/>' : ''}<w:spacing w:before="60" w:after="60"/>${centered ? '<w:jc w:val="center"/>' : (b.m.x0 - ml > 12 ? `<w:ind w:left="${tw(b.m.x0 - ml)}"/>` : '')}</w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id++}" name="Picture ${n}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${n}.${im.ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+    } else {
+      const t = b.t, nc = t.rows[0].length, edges = [...t.cols, t.bbox.x1]; let ws = t.cols.map((x, i) => Math.max(18, edges[i + 1] - x)); const sum = ws.reduce((a, c) => a + c, 0); if (sum > textW) ws = ws.map(w => w * textW / sum);
+      const covered = new Set(), spanAt = {}; t.merges.forEach(m => { spanAt[m[0] + ',' + m[1]] = m; for (let r = m[0]; r <= m[2]; r++) for (let c = m[1]; c <= m[3]; c++) if (r !== m[0] || c !== m[1]) { if (c === m[1]) covered.add(r + ',' + c + ',v'); else covered.add(r + ',' + c); } });
+      const r0 = { fam: t.fam, fs: t.fs, bold: false, italic: false };
+      let x = `<w:tbl><w:tblPr>${b.pageStart ? '' : ''}<w:tblW w:w="${tw(ws.reduce((a, c) => a + c, 0))}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="${t.kind === 'ruled' ? '808080' : 'D0D0D0'}"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map(w => `<w:gridCol w:w="${tw(w)}"/>`).join('')}</w:tblGrid>`;
+      t.rows.forEach((row, r) => {
+        x += '<w:tr>' + (r < t.headerRows ? '<w:trPr><w:tblHeader/></w:trPr>' : '');
+        for (let c = 0; c < nc; c++) {
+          if (covered.has(r + ',' + c)) continue; const m = spanAt[r + ',' + c], cv = covered.has(r + ',' + c + ',v'); const mm = cv ? t.merges.find(q => q[1] === c && r > q[0] && r <= q[2]) : m;
+          const span = mm ? mm[3] - mm[1] + 1 : 1, cw = ws.slice(c, c + span).reduce((a, q) => a + q, 0);
+          const hd = r < t.headerRows, txt = String(row[c] || '').trim(), num = parseNum(txt) !== null;
+          x += `<w:tc><w:tcPr><w:tcW w:w="${tw(cw)}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${mm && mm[2] > mm[0] ? (cv ? '<w:vMerge/>' : '<w:vMerge w:val="restart"/>') : ''}${hd ? '<w:shd w:val="clear" w:color="auto" w:fill="E7ECF3"/>' : ''}</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0"/>${num && !hd ? '<w:jc w:val="right"/>' : ''}</w:pPr>${cv || !txt ? '' : `<w:r>${rpr({ ...r0, bold: hd })}<w:t xml:space="preserve">${xmlEsc(txt)}</w:t></w:r>`}</w:p></w:tc>`;
+        }
+        x += '</w:tr>';
+      });
+      body_ += (b.pageStart ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '') + x + '</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr></w:p>';
+    }
+  }
+  const NSW = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+  const tm = clamp(Math.min(...pm0.lines.map(l => l.y0), 60), 28, 110), bm = clamp(H - Math.max(...pm0.lines.map(l => l.y1), H - 60), 28, 110);
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NSW}><w:body>${body_ || '<w:p/>'}<w:sectPr><w:pgSz w:w="${tw(W)}" w:h="${tw(H)}"/><w:pgMar w:top="${tw(tm)}" w:right="${tw(mr)}" w:bottom="${tw(bm)}" w:left="${tw(ml)}" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const hd = n => `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:outlineLvl w:val="${n - 1}"/></w:pPr></w:style>`;
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+  zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${media.map(m => `<Relationship Id="rIdImg${m.n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${m.n}.${m.ext}"/>`).join('')}</Relationships>`);
+  media.forEach(m => zip.file(`word/media/image${m.n}.${m.ext}`, m.bytes));
+  zip.file('word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:sz w:val="${Math.round(body * 2)}"/><w:szCs w:val="${Math.round(body * 2)}"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hd(1)}${hd(2)}${hd(3)}</w:styles>`);
+  zip.file('word/document.xml', doc);
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+async function goPdf2word() {
+  const s = need('pdf2word'), idx = parseRange($('#pwRange').value, s.pages); if (!idx.length) throw new Error('That page range has no pages.');
+  const models = [], scanned = []; let n = 0;
+  for (const i of idx) {
+    $('#busyText').textContent = `Reading page ${++n} of ${idx.length}…`; await tick();
+    const page = await s.pdf.getPage(i + 1); const pm = await richPage(page, { tables: $('#pwTables').checked, images: $('#pwImages').checked }); page.cleanup();
+    if (!pm.lines.length && pm.images.some(m => (m.x1 - m.x0) * (m.y1 - m.y0) > 0.4 * pm.W * pm.H)) scanned.push(i + 1); pm.no = i + 1; models.push(pm);
+  }
+  const dropped = $('#pwHdr').checked ? dropRepeated(models) : 0;
+  const { blocks, body, st } = pagesToBlocks(models, { breaks: $('#pwBreaks').checked });
+  $('#busyText').textContent = 'Writing Word file…'; await tick();
+  const blob = await makeDocxRich(blocks, models[0], body); download(blob, baseName(s.name) + '.docx');
+  let msg = `Done ✓ ${st.paras} paragraph${st.paras === 1 ? '' : 's'}, ${st.tables} table${st.tables === 1 ? '' : 's'}, ${st.images} picture${st.images === 1 ? '' : 's'}`; if (dropped) msg += ` · ${dropped} header/footer line${dropped > 1 ? 's' : ''} left out`;
+  $('#pwRes').innerHTML = `<span class="result">${msg}</span>` + (scanned.length ? `<div class="warn" style="margin-top:6px">⚠ Page${scanned.length > 1 ? 's' : ''} ${scanned.slice(0, 10).join(', ')} ${scanned.length > 1 ? 'have' : 'has'} no real text (scanned). ${scanned.length > 1 ? 'They were' : 'It was'} added as pictures — use Scan cleanup + Make searchable first for editable text.</div>` : '');
+}
+initSingle('pdf2word');
+$('#pwGo').onclick = () => guarded(goPdf2word, 'Converting to Word…');
+
+/* <<<word */
+/* >>>sanitize */
+/* ================= SANITIZE ================= */
+const SZ = { found: null };
+const SZ_MARKUP = new Set(['Text', 'Highlight', 'Underline', 'StrikeOut', 'Squiggly', 'FreeText', 'Stamp', 'Ink', 'Line', 'Square', 'Circle', 'Polygon', 'PolyLine', 'Caret', 'Popup', 'Redact', 'Sound', 'Movie', '3D']);
+const szN = n => PDFLib.PDFName.of(n);
+function szDict(doc, o) { o = doc.context.lookup(o); return o instanceof PDFLib.PDFDict ? o : (o && o.dict instanceof PDFLib.PDFDict ? o.dict : null); }
+function szName(o) { return o instanceof PDFLib.PDFName ? o.decodeText() : ''; }
+function szTreeCount(doc, node, key, depth = 0) { // number of entries in a name tree
+  const d = szDict(doc, node); if (!d || depth > 12) return 0; let n = 0;
+  const arr = doc.context.lookup(d.get(szN(key))); if (arr instanceof PDFLib.PDFArray) n += Math.floor(arr.size() / 2);
+  const kids = doc.context.lookup(d.get(szN('Kids'))); if (kids instanceof PDFLib.PDFArray) for (let i = 0; i < kids.size(); i++) n += szTreeCount(doc, kids.get(i), key, depth + 1);
+  return n;
+}
+function szActionIsRisky(doc, a) { const d = szDict(doc, a); if (!d) return false; const s = szName(doc.context.lookup(d.get(szN('S')))); return ['JavaScript', 'Launch', 'ImportData', 'SubmitForm', 'GoToR', 'GoToE', 'Rendition', 'Movie', 'Sound'].includes(s) || (d.get(szN('Next')) ? szActionIsRisky(doc, d.get(szN('Next'))) : false); }
+function szOffGroups(doc) {
+  const off = new Set(), cat = doc.catalog, ocp = szDict(doc, cat.get(szN('OCProperties'))); if (!ocp) return { off, names: [] };
+  const ocgs = doc.context.lookup(ocp.get(szN('OCGs'))), D = szDict(doc, ocp.get(szN('D'))), names = [], all = [];
+  if (ocgs instanceof PDFLib.PDFArray) for (let i = 0; i < ocgs.size(); i++) all.push(ocgs.get(i));
+  const tag = r => r instanceof PDFLib.PDFRef ? r.toString() : null;
+  if (D) {
+    const base = szName(doc.context.lookup(D.get(szN('BaseState')))); const offA = doc.context.lookup(D.get(szN('OFF'))), onA = doc.context.lookup(D.get(szN('ON')));
+    if (base === 'OFF') { const on = new Set(); if (onA instanceof PDFLib.PDFArray) for (let i = 0; i < onA.size(); i++) on.add(tag(onA.get(i))); all.forEach(r => { if (!on.has(tag(r))) off.add(tag(r)); }); }
+    else if (offA instanceof PDFLib.PDFArray) for (let i = 0; i < offA.size(); i++) off.add(tag(offA.get(i)));
+  }
+  all.forEach(r => { if (off.has(tag(r))) { const d = szDict(doc, r); const nm = d && doc.context.lookup(d.get(szN('Name'))); names.push(nm && nm.decodeText ? nm.decodeText() : 'Layer'); } });
+  return { off, names };
+}
+async function szScan(doc) {
+  const f = { info: [], xmp: false, markup: 0, markupKinds: {}, links: 0, widgets: 0, js: 0, attach: 0, layers: [], bookmarks: 0, thumbs: 0, piece: 0, orphans: 0, encrypted: false };
+  const ctx = doc.context, cat = doc.catalog, tr = ctx.trailerInfo;
+  const info = tr.Info && szDict(doc, tr.Info); if (info) for (const [k, v] of info.entries()) { const val = ctx.lookup(v); const t = val && val.decodeText ? val.decodeText() : (val && val.asString ? val.asString() : ''); if (t) f.info.push([k.decodeText(), t]); }
+  f.xmp = !!cat.get(szN('Metadata'));
+  const names = szDict(doc, cat.get(szN('Names')));
+  if (names) { f.js += szTreeCount(doc, names.get(szN('JavaScript')), 'Names'); f.attach += szTreeCount(doc, names.get(szN('EmbeddedFiles')), 'Names'); }
+  if (cat.get(szN('AF'))) f.attach++;
+  if (cat.get(szN('OpenAction')) && szActionIsRisky(doc, cat.get(szN('OpenAction')))) f.js++;
+  if (cat.get(szN('AA'))) f.js++;
+  const ol = szDict(doc, cat.get(szN('Outlines'))); if (ol) { const c = ctx.lookup(ol.get(szN('Count'))); f.bookmarks = c && c.asNumber ? Math.abs(c.asNumber()) : (ol.get(szN('First')) ? 1 : 0); }
+  if (cat.get(szN('PieceInfo'))) f.piece++;
+  const g = szOffGroups(doc); f.layers = g.names; f.offSet = g.off;
+  for (const page of doc.getPages()) {
+    const pd = page.node; if (pd.get(szN('Thumb'))) f.thumbs++; if (pd.get(szN('PieceInfo'))) f.piece++; if (pd.get(szN('AA'))) f.js++; if (pd.get(szN('Metadata'))) f.xmp = true;
+    const an = ctx.lookup(pd.get(szN('Annots'))); if (!(an instanceof PDFLib.PDFArray)) continue;
+    for (let i = 0; i < an.size(); i++) {
+      const a = szDict(doc, an.get(i)); if (!a) continue; const st = szName(ctx.lookup(a.get(szN('Subtype'))));
+      if (st === 'Link') f.links++; else if (st === 'Widget') f.widgets++; else if (st === 'FileAttachment') f.attach++; else if (SZ_MARKUP.has(st) || st) { f.markup++; f.markupKinds[st] = (f.markupKinds[st] || 0) + 1; }
+      if (a.get(szN('AA'))) f.js++; if (a.get(szN('A')) && szActionIsRisky(doc, a.get(szN('A')))) f.js++;
+    }
+  }
+  const form = szDict(doc, cat.get(szN('AcroForm'))); if (form) { const fl = ctx.lookup(form.get(szN('Fields'))); if (fl instanceof PDFLib.PDFArray) f.fieldCount = fl.size(); if (form.get(szN('XFA'))) f.xfa = true; }
+  f.orphans = szOrphans(doc).size;
+  return f;
+}
+/* objects nothing points to (old revisions, deleted pages/images that still sit in the file) */
+function szOrphans(doc) {
+  const ctx = doc.context, seen = new Set(), st = []; const tr = ctx.trailerInfo;
+  [tr.Root, tr.Info, tr.Encrypt, tr.ID].forEach(r => { if (r) st.push(r); });
+  while (st.length) {
+    const o = st.pop(); if (o instanceof PDFLib.PDFRef) { const k = o.toString(); if (seen.has(k)) continue; seen.add(k); const v = ctx.lookup(o); if (v) st.push(v); continue; }
+    if (o instanceof PDFLib.PDFDict) { for (const [, v] of o.entries()) st.push(v); }
+    else if (o instanceof PDFLib.PDFArray) { for (let i = 0; i < o.size(); i++) st.push(o.get(i)); }
+    else if (o && o.dict instanceof PDFLib.PDFDict) st.push(o.dict);
+  }
+  const orphans = new Set(); for (const [ref] of ctx.enumerateIndirectObjects()) if (!seen.has(ref.toString())) orphans.add(ref);
+  return orphans;
+}
+/* remove /OC ... BDC ... EMC blocks and Do calls of hidden layers from a content stream */
+function szStripLayers(str, hiddenProps, hiddenXo) {
+  const toks = []; const n = str.length; let i = 0; const ws = c => c === ' ' || c === '\n' || c === '\r' || c === '\t' || c === '\f' || c === '\0';
+  const delim = c => '()<>[]{}/%'.includes(c);
+  while (i < n) {
+    const c = str[i];
+    if (ws(c)) { i++; continue; }
+    if (c === '%') { while (i < n && str[i] !== '\n' && str[i] !== '\r') i++; continue; }
+    if (c === '(') { let depth = 1, j = i + 1; while (j < n && depth) { const d = str[j]; if (d === '\\') j += 2; else { if (d === '(') depth++; else if (d === ')') depth--; j++; } } toks.push({ t: 's', s: i, e: j }); i = j; continue; }
+    if (c === '<' && str[i + 1] === '<') { toks.push({ t: 'o', v: '<<', s: i, e: i + 2 }); i += 2; continue; }
+    if (c === '>' && str[i + 1] === '>') { toks.push({ t: 'o', v: '>>', s: i, e: i + 2 }); i += 2; continue; }
+    if (c === '<') { const j = str.indexOf('>', i); toks.push({ t: 's', s: i, e: j + 1 }); i = j + 1; continue; }
+    if (c === '[' || c === ']' || c === '{' || c === '}' || c === ')' || c === '>') { toks.push({ t: 'o', v: c, s: i, e: i + 1 }); i++; continue; }
+    if (c === '/') { let j = i + 1; while (j < n && !ws(str[j]) && !delim(str[j])) j++; toks.push({ t: 'n', v: str.slice(i + 1, j), s: i, e: j }); i = j; continue; }
+    let j = i; while (j < n && !ws(str[j]) && !delim(str[j])) j++; const v = str.slice(i, j); toks.push({ t: 'o', v, s: i, e: j }); i = j;
+    if (v === 'BI') { // inline image: skip the binary data
+      const m = /[\s]EI(?=[\s]|$)/g; m.lastIndex = str.indexOf('ID', j); const r = m.exec(str); const end = r ? r.index + r[0].length : n; i = end; toks.push({ t: 'o', v: 'EI', s: end - 2, e: end });
+    }
+  }
+  const stack = [], cut = [];
+  for (let k = 0; k < toks.length; k++) {
+    const t = toks[k]; if (t.t !== 'o') continue;
+    if (t.v === 'BDC') { const a = toks[k - 2], b = toks[k - 1]; const hid = a && b && a.t === 'n' && a.v === 'OC' && b.t === 'n' && hiddenProps.has(b.v); stack.push({ hid, s: hid ? a.s : 0 }); }
+    else if (t.v === 'BMC') stack.push({ hid: false });
+    else if (t.v === 'EMC') { const e = stack.pop(); if (e && e.hid && !stack.some(x => x.hid)) cut.push([e.s, t.e]); }
+    else if (t.v === 'Do' && toks[k - 1] && toks[k - 1].t === 'n' && hiddenXo.has(toks[k - 1].v) && !stack.some(x => x.hid)) cut.push([toks[k - 1].s, t.e]);
+  }
+  if (!cut.length) return null; let out = '', pos = 0; for (const [a, b] of cut) { out += str.slice(pos, a) + ' '; pos = b; } return out + str.slice(pos);
+}
+function szPageBytes(doc, page) {
+  const c = doc.context.lookup(page.node.get(szN('Contents'))); const parts = [];
+  const one = s => { const x = doc.context.lookup(s); if (!x) return; try { parts.push(PDFLib.decodePDFRawStream(x).decode()); } catch (e) { try { parts.push(x.getUnencodedContents()); } catch (e2) { } } };
+  if (c instanceof PDFLib.PDFArray) for (let i = 0; i < c.size(); i++) one(c.get(i)); else if (c) one(page.node.get(szN('Contents')));
+  let tot = 0; parts.forEach(p => tot += p.length + 1); const all = new Uint8Array(tot); let o = 0; parts.forEach(p => { all.set(p, o); o += p.length; all[o++] = 10; }); return all;
+}
+function szFlattenAnnot(doc, page, annot, k) {
+  const ctx = doc.context, flags = ctx.lookup(annot.get(szN('F'))); const fl = flags && flags.asNumber ? flags.asNumber() : 0; if (fl & 2 || fl & 32) return true; // hidden: nothing to burn in
+  const ap = szDict(doc, annot.get(szN('AP'))); if (!ap) return false; let nRef = ap.get(szN('N')); let n = ctx.lookup(nRef);
+  if (n instanceof PDFLib.PDFDict) { const as = ctx.lookup(annot.get(szN('AS'))); if (!as) return false; nRef = n.get(as); n = ctx.lookup(nRef); }
+  if (!n || !n.dict) return false;
+  const rect = ctx.lookup(annot.get(szN('Rect'))); if (!(rect instanceof PDFLib.PDFArray) || rect.size() < 4) return false; const R = [0, 1, 2, 3].map(i => ctx.lookup(rect.get(i)).asNumber()); const rx0 = Math.min(R[0], R[2]), rx1 = Math.max(R[0], R[2]), ry0 = Math.min(R[1], R[3]), ry1 = Math.max(R[1], R[3]);
+  const bb = ctx.lookup(n.dict.get(szN('BBox'))); if (!(bb instanceof PDFLib.PDFArray)) return false; const B = [0, 1, 2, 3].map(i => ctx.lookup(bb.get(i)).asNumber());
+  const mt = ctx.lookup(n.dict.get(szN('Matrix'))); const M = mt instanceof PDFLib.PDFArray ? [0, 1, 2, 3, 4, 5].map(i => ctx.lookup(mt.get(i)).asNumber()) : [1, 0, 0, 1, 0, 0];
+  const pts = [[B[0], B[1]], [B[2], B[1]], [B[0], B[3]], [B[2], B[3]]].map(([x, y]) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]]);
+  const tx0 = Math.min(...pts.map(p => p[0])), tx1 = Math.max(...pts.map(p => p[0])), ty0 = Math.min(...pts.map(p => p[1])), ty1 = Math.max(...pts.map(p => p[1]));
+  const sx = tx1 - tx0 ? (rx1 - rx0) / (tx1 - tx0) : 1, sy = ty1 - ty0 ? (ry1 - ry0) / (ty1 - ty0) : 1, ex = rx0 - tx0 * sx, ey = ry0 - ty0 * sy, key = 'Flat' + k;
+  page.node.setXObject(szN(key), nRef);
+  page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(sx, 0, 0, sy, ex, ey), PDFLib.drawObject(key), PDFLib.popGraphicsState());
+  return true;
+}
+async function szClean(doc, o) {
+  const ctx = doc.context, cat = doc.catalog, rep = []; let k = 0;
+  if (o.info) { const tr = ctx.trailerInfo; if (tr.Info) { const r = tr.Info; tr.Info = undefined; if (r instanceof PDFLib.PDFRef) ctx.delete(r); rep.push('document properties'); } }
+  if (o.xmp) { if (cat.get(szN('Metadata'))) { cat.delete(szN('Metadata')); rep.push('hidden XMP metadata'); } doc.getPages().forEach(p => p.node.delete(szN('Metadata'))); }
+  if (o.forms) { try { const form = doc.getForm(); if (form.getFields().length) { form.flatten(); rep.push('form fields flattened'); } const af = szDict(doc, cat.get(szN('AcroForm'))); if (af) af.delete(szN('XFA')); } catch (e) { console.warn('flatten', e); } }
+  const g = szOffGroups(doc);
+  for (const page of doc.getPages()) {
+    const pd = page.node, an = ctx.lookup(pd.get(szN('Annots')));
+    if (o.layers && g.off.size) { // annotations in hidden layers, hidden form/image objects and marked content
+      const res = szDict(doc, pd.get(szN('Resources'))), hp = new Set(), hx = new Set();
+      if (res) {
+        const pr = szDict(doc, res.get(szN('Properties'))); if (pr) for (const [nm, v] of pr.entries()) if (v instanceof PDFLib.PDFRef && g.off.has(v.toString())) hp.add(nm.decodeText());
+        const xo = szDict(doc, res.get(szN('XObject'))); if (xo) for (const [nm, v] of xo.entries()) { const d = szDict(doc, v); const oc = d && d.get(szN('OC')); if (oc instanceof PDFLib.PDFRef && g.off.has(oc.toString())) hx.add(nm.decodeText()); }
+      }
+      if (hp.size || hx.size) { const bytes = szPageBytes(doc, page); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); const out = szStripLayers(s, hp, hx); if (out != null) { const pr2 = res && szDict(doc, res.get(szN('Properties'))); if (pr2) hp.forEach(nm => pr2.delete(szN(nm))); const nb = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) nb[i] = out.charCodeAt(i) & 255; pd.set(szN('Contents'), ctx.register(ctx.flateStream(nb))); k++; } }
+    }
+    if (!(an instanceof PDFLib.PDFArray)) continue;
+    const keep = [];
+    for (let i = 0; i < an.size(); i++) {
+      const ref = an.get(i), a = szDict(doc, ref); if (!a) continue; const st = szName(ctx.lookup(a.get(szN('Subtype'))));
+      const oc = a.get(szN('OC')); if (o.layers && oc instanceof PDFLib.PDFRef && g.off.has(oc.toString())) continue;
+      let drop = false;
+      if (st === 'Link') drop = o.links; else if (st === 'Widget') drop = false; else if (st === 'FileAttachment') drop = o.attach; else if (st === 'Popup') drop = o.markup;
+      else if (o.markup) { if (o.flatten && st !== 'Popup') { try { szFlattenAnnot(doc, page, a, ++k); } catch (e) { console.warn('flatten annot', e); } } drop = true; }
+      if (drop) continue;
+      if (o.js) { if (a.get(szN('AA'))) a.delete(szN('AA')); if (a.get(szN('A')) && szActionIsRisky(doc, a.get(szN('A')))) a.delete(szN('A')); }
+      keep.push(ref);
+    }
+    if (keep.length !== an.size()) { if (keep.length) pd.set(szN('Annots'), ctx.obj(keep)); else pd.delete(szN('Annots')); }
+    if (o.js) pd.delete(szN('AA'));
+    if (o.thumbs) { pd.delete(szN('Thumb')); pd.delete(szN('PieceInfo')); }
+  }
+  if (o.markup) rep.push(o.flatten ? 'comments flattened into the pages' : 'comments & markup removed'); if (o.links) rep.push('links removed'); if (o.layers && g.off.size) { rep.push(`hidden layers removed (${g.names.join(', ') || g.off.size})`); const ocp = szDict(doc, cat.get(szN('OCProperties'))); if (ocp) { const ocgs = ctx.lookup(ocp.get(szN('OCGs'))); if (ocgs instanceof PDFLib.PDFArray) { const keepG = []; for (let i = 0; i < ocgs.size(); i++) if (!g.off.has(ocgs.get(i).toString())) keepG.push(ocgs.get(i)); ocp.set(szN('OCGs'), ctx.obj(keepG)); const D = szDict(doc, ocp.get(szN('D'))); if (D) { D.delete(szN('OFF')); D.delete(szN('Order')); D.delete(szN('RBGroups')); D.delete(szN('AS')); if (szName(ctx.lookup(D.get(szN('BaseState')))) === 'OFF') D.delete(szN('BaseState')); } if (!keepG.length) cat.delete(szN('OCProperties')); } } }
+  if (o.js) { const names = szDict(doc, cat.get(szN('Names'))); if (names) names.delete(szN('JavaScript')); const oa = cat.get(szN('OpenAction')); if (oa && szActionIsRisky(doc, oa)) cat.delete(szN('OpenAction')); cat.delete(szN('AA')); rep.push('JavaScript & automatic actions'); }
+  if (o.attach) { const names = szDict(doc, cat.get(szN('Names'))); if (names) names.delete(szN('EmbeddedFiles')); cat.delete(szN('AF')); rep.push('attachments'); }
+  if (o.bookmarks) { cat.delete(szN('Outlines')); if (szName(ctx.lookup(cat.get(szN('PageMode')))) === 'UseOutlines') cat.delete(szN('PageMode')); rep.push('bookmarks'); }
+  if (o.thumbs) { cat.delete(szN('PieceInfo')); rep.push('thumbnails & private application data'); }
+  let orph = 0; if (o.orphans) { const set = szOrphans(doc); set.forEach(r => ctx.delete(r)); orph = set.size; if (orph) rep.push(`${orph} unused leftover object${orph > 1 ? 's' : ''}`); }
+  return rep;
+}
+function szRender(f) {
+  const box = $('#szList'); box.innerHTML = '';
+  const row = (id, label, count, detail, on, extra) => {
+    const cb = el('input', { type: 'checkbox', id: 'sz_' + id }); cb.checked = on && count > 0; cb.disabled = !count;
+    const r = el('label', { class: 'szrow' + (count ? '' : ' none') }, cb, el('span', {}, el('b', {}, label), ' ', el('span', { class: 'muted' }, count ? detail : 'none found')));
+    box.append(r); if (extra && count) box.append(extra); return cb;
+  };
+  const infoTxt = f.info.map(([k, v]) => `${k}: ${v.length > 40 ? v.slice(0, 40) + '…' : v}`).join(' · ');
+  row('info', 'Document properties', f.info.length, infoTxt, true); row('xmp', 'Hidden metadata (XMP)', f.xmp ? 1 : 0, 'embedded metadata block', true);
+  const kinds = Object.entries(f.markupKinds).map(([k, v]) => `${v} ${k}`).join(', ');
+  const fl = el('label', { class: 'chk szsub' }, el('input', { type: 'checkbox', id: 'sz_flatten' }), 'Keep them visible: burn into the page instead of deleting');
+  row('markup', 'Comments & markup', f.markup, `${f.markup} (${kinds})`, true, fl);
+  row('links', 'Links', f.links, `${f.links} clickable link${f.links > 1 ? 's' : ''}`, false);
+  row('js', 'JavaScript & automatic actions', f.js, `${f.js} found (can run when the file opens)`, true);
+  row('attach', 'Attached files', f.attach, `${f.attach} embedded file${f.attach > 1 ? 's' : ''}`, true);
+  row('layers', 'Hidden layers', f.layers.length, `${f.layers.join(', ')} — hidden now, but their content is still inside`, true);
+  row('bookmarks', 'Bookmarks', f.bookmarks, `${f.bookmarks} bookmark${f.bookmarks > 1 ? 's' : ''}`, false);
+  row('forms', 'Form fields', f.fieldCount || 0, `${f.fieldCount} field${f.fieldCount > 1 ? 's' : ''} — flatten to plain text (entered values stay visible, can't be edited)`, false);
+  row('thumbs', 'Thumbnails & private app data', f.thumbs + f.piece, 'hidden extras added by other programs', true);
+  row('orphans', 'Leftover old data', f.orphans, `${f.orphans} object${f.orphans > 1 ? 's' : ''} no longer used by any page (deleted images, old revisions…)`, true);
+}
+function szOpts() { const c = id => { const e = $('#sz_' + id); return !!(e && e.checked && !e.disabled); }; return { info: c('info'), xmp: c('xmp'), markup: c('markup'), flatten: $('#sz_flatten') ? $('#sz_flatten').checked && c('markup') : false, links: c('links'), js: c('js'), attach: c('attach'), layers: c('layers'), bookmarks: c('bookmarks'), forms: c('forms'), thumbs: c('thumbs'), orphans: c('orphans') }; }
+initSingle('sanitize', async s => {
+  $('#szOpts').style.display = ''; $('#szRes').textContent = ''; $('#szOpen').style.display = 'none';
+  let doc; try { doc = await openPdfLib(s.bytes); } catch (e) { $('#szOpts').style.display = 'none'; throw new Error('This PDF is password-protected. Use the Unlock tool first.'); }
+  SZ.found = await szScan(doc); szRender(SZ.found);
+  const f = SZ.found, n = f.info.length + (f.xmp ? 1 : 0) + f.markup + f.js + f.attach + f.layers.length + f.thumbs + f.piece + f.orphans;
+  $('#szSummary').textContent = n ? 'Tick what to remove, then press Clean.' : 'Nothing risky found — the file is already clean.';
+});
+$('#szGo').onclick = () => guarded(async () => {
+  const s = need('sanitize'), o = szOpts(); if (!Object.values(o).some(v => v)) throw new Error('Tick at least one thing to remove.');
+  const doc = await openPdfLib(s.bytes), rep = await szClean(doc, o);
+  const bytes = await doc.save({ useObjectStreams: false, updateFieldAppearances: false });
+  const chk = await openPdfLib(bytes); const left = await szScan(chk); // verify
+  SZ.last = { name: baseName(s.name) + '-clean.pdf', bytes }; download(bytes, SZ.last.name); $('#szOpen').style.display = '';
+  $('#szRes').innerHTML = `<span class="result">Done ✓ ${fmtSize(s.bytes.length)} → ${fmtSize(bytes.length)}</span><div class="hint" style="margin-top:6px">Removed: ${rep.length ? rep.join(' · ') : 'nothing'}.</div>`;
+  SZ.found = left;
+}, 'Cleaning…');
+$('#szOpen').onclick = () => SZ.last && guarded(() => openInViewer(new File([SZ.last.bytes], SZ.last.name, { type: 'application/pdf' }), SZ.last.bytes), 'Opening…');
+
+/* <<<sanitize */
+/* >>>ppt */
+/* ================= PDF -> POWERPOINT ================= */
+const emu = v => Math.round(v * 12700), hex2 = n => ('0' + Math.max(0, Math.min(255, Math.round(n))).toString(16)).slice(-2), rgbHex = c => hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
+/* background and text colour of a line, read from the rendered page */
+function sampleBox(g, k, cw, ch, b) {
+  const x0 = Math.max(0, Math.floor(b.x0 * k) - 3), y0 = Math.max(0, Math.floor(b.y0 * k) - 3), x1 = Math.min(cw, Math.ceil(b.x1 * k) + 3), y1 = Math.min(ch, Math.ceil(b.y1 * k) + 3), w = x1 - x0, h = y1 - y0;
+  if (w < 4 || h < 4) return { bg: [255, 255, 255], fg: [0, 0, 0], ok: false };
+  const d = g.getImageData(x0, y0, w, h).data, bins = new Map();
+  const frame = (x, y) => x < 2 || y < 2 || x >= w - 2 || y >= h - 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!frame(x, y)) continue; const i = (y * w + x) * 4, key = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | (d[i + 2] >> 4); const e = bins.get(key) || [0, 0, 0, 0]; e[0]++; e[1] += d[i]; e[2] += d[i + 1]; e[3] += d[i + 2]; bins.set(key, e); }
+  let best = null; for (const e of bins.values()) if (!best || e[0] > best[0]) best = e; const bg = best ? [best[1] / best[0], best[2] / best[0], best[3] / best[0]] : [255, 255, 255];
+  let dmax = 0; const dist = (i) => Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]);
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const v = dist((y * w + x) * 4); if (v > dmax) dmax = v; }
+  let s = [0, 0, 0], n = 0; if (dmax > 60) for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const i = (y * w + x) * 4; if (dist(i) > 0.8 * dmax) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; } }
+  const lum = bg[0] * .3 + bg[1] * .59 + bg[2] * .11;
+  return { bg, fg: n ? [s[0] / n, s[1] / n, s[2] / n] : (lum > 140 ? [0, 0, 0] : [255, 255, 255]), ok: true };
+}
+function fragments(pm) { // split lines where there is a wide gap (table columns, tab stops)
+  const out = [];
+  for (const l of pm.lines) {
+    let cur = []; const flush = () => { if (!cur.length) return; const fs = cur.reduce((a, r) => a + r.fs * r.chars, 0) / cur.reduce((a, r) => a + r.chars, 0); out.push({ runs: cur, x0: cur[0].x0, x1: cur[cur.length - 1].x1, base: l.base, fs, y0: l.y0, y1: l.y1, side: l.side }); cur = []; };
+    for (const r of l.runs) { if (cur.length && r.gapBefore > 1.4 * l.fs) flush(); cur.push({ ...r }); } flush();
+  }
+  return out;
+}
+function textBlocks(frags) {
+  const fr = [...frags].sort((a, b) => a.base - b.base || a.x0 - b.x0), blocks = [];
+  for (const f of fr) {
+    let tgt = null;
+    for (const b of blocks) { const a = b.frs[b.frs.length - 1], d = f.base - a.base, cen = Math.abs((f.x0 + f.x1) / 2 - (a.x0 + a.x1) / 2) < 3 && Math.abs(f.x0 - a.x0) > 3;
+      if (d > 0.7 * a.fs && d < 1.7 * a.fs && Math.abs(f.fs - a.fs) < 0.1 * a.fs && (Math.abs(f.x0 - a.x0) < 3 || cen) && (b.center === undefined || b.center === cen)) { tgt = b; if (b.center === undefined) b.center = cen; break; } }
+    if (tgt) tgt.frs.push(f); else blocks.push({ frs: [f] });
+  }
+  return blocks;
+}
+function pptRun(r, col) {
+  const t = r.text; if (!t) return '';
+  return `<a:r><a:rPr lang="en-US" sz="${Math.max(100, Math.round(r.fs * 100))}"${r.bold ? ' b="1"' : ''}${r.italic ? ' i="1"' : ''} dirty="0"><a:solidFill><a:srgbClr val="${col}"/></a:solidFill><a:latin typeface="${xmlEsc(r.fam)}"/><a:cs typeface="${xmlEsc(r.fam)}"/></a:rPr><a:t>${xmlEsc(t)}</a:t></a:r>`;
+}
+async function pptSlide(pm, mode, page, pdf, no, media) {
+  const k = Math.min(2.2, 2400 / Math.max(pm.W, pm.H)); let shapes = '', sid = 2, bgXml = '';
+  const canvas = await renderPageToCanvas(pdf, no, k), g = canvas.getContext('2d', { willReadFrequently: true });
+  const addMedia = (bytes, ext) => { const n = media.length + 1; media.push({ n, bytes, ext }); return n; };
+  const pic = (n, x, y, w, h, nm) => `<p:pic><p:nvPicPr><p:cNvPr id="${sid++}" name="${nm}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdM${n}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${emu(x)}" y="${emu(y)}"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+  if (mode === 'picture') {
+    const b = await canvasToBlob(canvas, 'image/jpeg', 0.88), n = addMedia(new Uint8Array(await b.arrayBuffer()), 'jpeg'); canvas.width = canvas.height = 0; return { xml: pic(n, 0, 0, pm.W, pm.H, 'Page'), bg: '', rels: [n] };
+  }
+  const look = mode === 'look', rels = [];
+  let frs = fragments(pm); const imgs = look ? [] : pm.images, tables = look ? [] : pm.tables;
+  if (!look) { const inT = f => tables.some(t => (f.x0 + f.x1) / 2 >= t.bbox.x0 - 2 && (f.x0 + f.x1) / 2 <= t.bbox.x1 + 2 && (f.y0 + f.y1) / 2 >= t.bbox.y0 - 2 && (f.y0 + f.y1) / 2 <= t.bbox.y1 + 2), inI = f => imgs.some(m => (f.x0 + f.x1) / 2 >= m.x0 && (f.x0 + f.x1) / 2 <= m.x1 && (f.y0 + f.y1) / 2 >= m.y0 && (f.y0 + f.y1) / 2 <= m.y1); frs = frs.filter(f => !inT(f) && !inI(f)); }
+  const blocks = textBlocks(frs);
+  // colours
+  const cols = new Map(); for (const b of blocks) for (const f of b.frs) cols.set(f, sampleBox(g, k, canvas.width, canvas.height, f));
+  // page background colour = most common colour along the page border
+  const pgBg = (() => { const bins = new Map(), W = canvas.width, H = canvas.height, put = (x, y) => { const d = g.getImageData(x, y, 1, 1).data, key = (d[0] >> 4) << 8 | (d[1] >> 4) << 4 | (d[2] >> 4), e = bins.get(key) || [0, 0, 0, 0]; e[0]++; e[1] += d[0]; e[2] += d[1]; e[3] += d[2]; bins.set(key, e); }; for (let i = 0; i < 40; i++) { put(Math.floor(i * (W - 1) / 39), 2); put(Math.floor(i * (W - 1) / 39), H - 3); put(2, Math.floor(i * (H - 1) / 39)); put(W - 3, Math.floor(i * (H - 1) / 39)); } let best = null; for (const e of bins.values()) if (!best || e[0] > best[0]) best = e; return [best[1] / best[0], best[2] / best[0], best[3] / best[0]]; })();
+  if (look) {
+    for (const b of blocks) for (const f of b.frs) { const c = cols.get(f).bg; g.fillStyle = `rgb(${c.map(Math.round)})`; g.fillRect(f.x0 * k - 2, f.y0 * k - 1, (f.x1 - f.x0) * k + 4, (f.y1 - f.y0) * k + 2); }
+    const bl = await canvasToBlob(canvas, 'image/jpeg', 0.86), n = addMedia(new Uint8Array(await bl.arrayBuffer()), 'jpeg'); rels.push(n); shapes += pic(n, 0, 0, pm.W, pm.H, 'Page background');
+  } else { bgXml = `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${rgbHex(pgBg)}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`; }
+  // pictures (clean mode)
+  for (const m of imgs) { const n = addMedia(m.data.bytes, m.data.ext); rels.push(n); shapes += pic(n, m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0, 'Picture ' + n); }
+  // tables (clean mode)
+  for (const t of tables) {
+    const nc = t.rows[0].length, edges = [...t.cols, t.bbox.x1], ws = t.cols.map((x, i) => Math.max(10, edges[i + 1] - x)), rh = (t.bbox.y1 - t.bbox.y0) / t.rows.length;
+    const cov = new Set(), head = {}; t.merges.forEach(m => { head[m[0] + ',' + m[1]] = m; for (let r = m[0]; r <= m[2]; r++) for (let c = m[1]; c <= m[3]; c++) if (r !== m[0] || c !== m[1]) cov.add(r + ',' + c); });
+    const ln = (n, c) => `<a:${n} w="9525"><a:solidFill><a:srgbClr val="${c}"/></a:solidFill></a:${n}>`, bc = t.kind === 'ruled' ? '808080' : 'D0D0D0', tfs = Math.max(6, Math.min(24, t.fs || 11)), fam = t.fam || 'Arial';
+    let x = `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${sid++}" name="Table"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(t.bbox.x0)}" y="${emu(t.bbox.y0)}"/><a:ext cx="${emu(ws.reduce((a, c) => a + c, 0))}" cy="${emu(t.bbox.y1 - t.bbox.y0)}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid>${ws.map(w => `<a:gridCol w="${emu(w)}"/>`).join('')}</a:tblGrid>`;
+    const lum = pgBg[0] * .3 + pgBg[1] * .59 + pgBg[2] * .11, tcol = lum > 140 ? '000000' : 'FFFFFF';
+    t.rows.forEach((row, r) => { x += `<a:tr h="${emu(rh)}">`; for (let c = 0; c < nc; c++) {
+      const key = r + ',' + c, m = head[key], hm = cov.has(key); const cell = hm ? '' : String(row[c] || '').trim(), hd = r < t.headerRows, num = parseNum(cell) !== null;
+      let attrs = ''; if (m) { if (m[3] > m[1]) attrs += ` gridSpan="${m[3] - m[1] + 1}"`; if (m[2] > m[0]) attrs += ` rowSpan="${m[2] - m[0] + 1}"`; } if (hm) { const inRow = t.merges.some(q => q[0] === r && q[1] < c && q[3] >= c); attrs += inRow ? ' hMerge="1"' : ' vMerge="1"'; if (inRow && t.merges.some(q => q[0] < r && q[2] >= r && q[1] <= c && q[3] >= c)) attrs += ' vMerge="1"'; }
+      x += `<a:tc${attrs}><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="${num && !hd ? 'r' : 'l'}"/>${cell ? pptRun({ text: cell, fs: tfs, bold: hd, italic: false, fam }, tcol) : `<a:endParaRPr lang="en-US" sz="${Math.round(tfs * 100)}"/>`}</a:p></a:txBody><a:tcPr marL="63500" marR="63500" marT="25400" marB="25400" anchor="ctr">${ln('lnL', bc)}${ln('lnR', bc)}${ln('lnT', bc)}${ln('lnB', bc)}${hd ? '<a:solidFill><a:srgbClr val="' + (lum > 140 ? 'E7ECF3' : '3A4250') + '"/></a:solidFill>' : '<a:noFill/>'}</a:tcPr></a:tc>`; }
+      x += '</a:tr>'; });
+    shapes += x + '</a:tbl></a:graphicData></a:graphic></p:graphicFrame>';
+  }
+  // text boxes
+  for (const b of blocks) {
+    const fs0 = b.frs[0], x0 = Math.min(...b.frs.map(f => f.x0)), x1 = Math.max(...b.frs.map(f => f.x1)), pitch = b.frs.length > 1 ? (b.frs[b.frs.length - 1].base - fs0.base) / (b.frs.length - 1) : 1.2 * fs0.fs;
+    const top = fs0.base - 0.8 * pitch, hgt = pitch * b.frs.length, w = (x1 - x0) * 1.04 + 2;
+    const paras = b.frs.map(f => { const c = rgbHex(cols.get(f).fg), al = b.center ? 'ctr' : 'l', px = emu(f.x0 - x0); void px; return `<a:p><a:pPr algn="${al}"><a:lnSpc><a:spcPts val="${Math.round(pitch * 100)}"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef></a:pPr>${f.runs.map(r => pptRun(r, c)).join('')}</a:p>`; }).join('');
+    shapes += `<p:sp><p:nvSpPr><p:cNvPr id="${sid++}" name="Text ${sid}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${emu(x0 - 1)}" y="${emu(top)}"/><a:ext cx="${emu(w)}" cy="${emu(hgt)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="t"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`;
+  }
+  canvas.width = canvas.height = 0; return { xml: shapes, bg: bgXml, rels };
+}
+async function makePptx(slides, media, W, H) {
+  const zip = new JSZip(), NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const grp = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+  zip.file('[Content_Types].xml', `${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/><Override PartName="/ppt/presProps.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presProps+xml"/><Override PartName="/ppt/viewProps.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.viewProps+xml"/><Override PartName="/ppt/tableStyles.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.tableStyles+xml"/>${slides.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('')}</Types>`);
+  zip.file('_rels/.rels', `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="ppt/presentation.xml"/></Relationships>`);
+  zip.file('ppt/presentation.xml', `${X}<p:presentation ${NS} saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`).join('')}</p:sldIdLst><p:sldSz cx="${emu(W)}" cy="${emu(H)}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`);
+  zip.file('ppt/_rels/presentation.xml.rels', `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/slideMaster" Target="slideMasters/slideMaster1.xml"/>${slides.map((_, i) => `<Relationship Id="rId${i + 2}" Type="${R}/slide" Target="slides/slide${i + 1}.xml"/>`).join('')}<Relationship Id="rId${slides.length + 2}" Type="${R}/theme" Target="theme/theme1.xml"/><Relationship Id="rId${slides.length + 3}" Type="${R}/presProps" Target="presProps.xml"/><Relationship Id="rId${slides.length + 4}" Type="${R}/viewProps" Target="viewProps.xml"/><Relationship Id="rId${slides.length + 5}" Type="${R}/tableStyles" Target="tableStyles.xml"/></Relationships>`);
+  zip.file('ppt/presProps.xml', `${X}<p:presentationPr ${NS}/>`); zip.file('ppt/viewProps.xml', `${X}<p:viewPr ${NS}/>`); zip.file('ppt/tableStyles.xml', `${X}<a:tblStyleLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>`);
+  const lvl = sz => `<a:lvl1pPr algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:defRPr sz="${sz}" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/></a:defRPr></a:lvl1pPr>`;
+  zip.file('ppt/slideMasters/slideMaster1.xml', `${X}<p:sldMaster ${NS}><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>${grp}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle>${lvl(4400)}</p:titleStyle><p:bodyStyle>${lvl(2800)}</p:bodyStyle><p:otherStyle>${lvl(1800)}</p:otherStyle></p:txStyles></p:sldMaster>`);
+  zip.file('ppt/slideMasters/_rels/slideMaster1.xml.rels', `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/slideLayout" Target="../slideLayouts/slideLayout1.xml"/><Relationship Id="rId2" Type="${R}/theme" Target="../theme/theme1.xml"/></Relationships>`);
+  zip.file('ppt/slideLayouts/slideLayout1.xml', `${X}<p:sldLayout ${NS} type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>${grp}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`);
+  zip.file('ppt/slideLayouts/_rels/slideLayout1.xml.rels', `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>`);
+  const ln = '<a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/></a:ln>', fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+  zip.file('ppt/theme/theme1.xml', `${X}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme"><a:themeElements><a:clrScheme name="Office"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="44546A"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2><a:accent1><a:srgbClr val="4472C4"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="Office"><a:majorFont><a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Office"><a:fillStyleLst>${fill}${fill}${fill}</a:fillStyleLst><a:lnStyleLst>${ln}${ln}${ln}</a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst>${fill}${fill}${fill}</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`);
+  slides.forEach((s, i) => {
+    zip.file(`ppt/slides/slide${i + 1}.xml`, `${X}<p:sld ${NS}><p:cSld>${s.bg}<p:spTree>${grp}${s.xml}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`);
+    zip.file(`ppt/slides/_rels/slide${i + 1}.xml.rels`, `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>${s.rels.map(n => { const m = media.find(q => q.n === n); return `<Relationship Id="rIdM${n}" Type="${R}/image" Target="../media/image${n}.${m.ext}"/>`; }).join('')}</Relationships>`);
+  });
+  media.forEach(m => zip.file(`ppt/media/image${m.n}.${m.ext}`, m.bytes));
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+}
+async function goPdf2ppt() {
+  const s = need('pdf2ppt'), idx = parseRange($('#ppRange').value, s.pages), mode = $('#ppMode').value; if (!idx.length) throw new Error('That page range has no pages.');
+  const slides = [], media = []; let n = 0, W = 0, H = 0, scanned = 0;
+  for (const i of idx) {
+    $('#busyText').textContent = `Building slide ${++n} of ${idx.length}…`; await tick();
+    const page = await s.pdf.getPage(i + 1); const pm = await richPage(page, { tables: mode === 'clean', images: mode === 'clean' });
+    const blank = !pm.lines.length; if (blank) scanned++; if (!W) { W = pm.W; H = pm.H; }
+    let m = mode; if (blank && mode !== 'picture') m = 'picture';
+    slides.push(await pptSlide(pm, m, page, s.pdf, i + 1, media)); page.cleanup();
+  }
+  $('#busyText').textContent = 'Writing PowerPoint file…'; await tick();
+  const blob = await makePptx(slides, media, W, H); download(blob, baseName(s.name) + '.pptx');
+  $('#ppRes').innerHTML = `<span class="result">Done ✓ ${slides.length} slide${slides.length > 1 ? 's' : ''} · ${fmtSize(blob.size)}</span>` + (scanned ? `<div class="warn" style="margin-top:6px">⚠ ${scanned} page${scanned > 1 ? 's have' : ' has'} no real text, so ${scanned > 1 ? 'they were' : 'it was'} added as a picture.</div>` : '');
+}
+initSingle('pdf2ppt'); $('#ppGo').onclick = () => guarded(goPdf2ppt, 'Converting to PowerPoint…');
+
+/* <<<ppt */
+/* >>>mkform */
+/* ================= MAKE FILLABLE FORM ================= */
+const MF = { fields: [], page: 0, sel: null, kind: 'text', scale: 1.3, vp: null, uid: 1, auto: [] };
+const mfLabel = (words, x0, y0, y1, xlimit) => { // text just left of (x0) on the same line
+  const cy = (y0 + y1) / 2, ws = words.filter(w => w.x1 <= (xlimit ?? x0) + 2 && w.x1 > x0 - 260 && Math.abs((w.y0 + w.y1) / 2 - cy) < 6).sort((a, b) => a.x0 - b.x0);
+  return ws.map(w => w.text).join(' ').replace(/[:_.]+\s*$/, '').trim();
+};
+let mfCtx = null; const mfMeasure = s => { mfCtx = mfCtx || document.createElement('canvas').getContext('2d'); mfCtx.font = '20px Arial, Helvetica, sans-serif'; return mfCtx.measureText(s).width; };
+const mfClean = t => t.replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().replace(/\s+/g, '_').slice(0, 32);
+async function mfDetectPage(page, pageNo) {
+  const vp = page.getViewport({ scale: 1 }), words = await pdfPageWords(page), ol = await page.getOperatorList(), R = await pageRulings(page, vp, ol);
+  const out = [], W = vp.width, add = (kind, x0, y0, x1, y1, label) => { const w = x1 - x0, h = y1 - y0; if (w < 6 || h < 5) return; const area = w * h; for (const o of out) { const ix = Math.min(x1, o.x + o.w) - Math.max(x0, o.x), iy = Math.min(y1, o.y + o.h) - Math.max(y0, o.y); if (ix > 0 && iy > 0 && ix * iy > 0.4 * Math.min(area, o.w * o.h)) return; } out.push({ kind, x: x0, y: y0, w, h, label: label || '' }); };
+  const blocksText = (x0, y0, x1, y1) => words.some(w => w.x1 > x0 + 1 && w.x0 < x1 - 1 && (w.y0 + w.y1) / 2 > y0 && (w.y0 + w.y1) / 2 < y1);
+  // 1) tick boxes (drawn squares and ☐ glyphs)
+  for (const b of R.B) if (!blocksText(b.x0, b.y0, b.x1, b.y1)) add('checkbox', b.x0, b.y0, b.x1, b.y1, mfLabel(words, b.x0, b.y0, b.y1, null) || '');
+  for (const w of words) if (/^[☐□❏❑❒]$/.test(w.text) || w.text === '[ ]') { const s = Math.min(12, w.y1 - w.y0); add('checkbox', w.x0, (w.y0 + w.y1) / 2 - s / 2, w.x0 + s, (w.y0 + w.y1) / 2 + s / 2, ''); }
+  for (const c of out) if (c.kind === 'checkbox') { // label = word to the right of a box
+    const r = words.filter(w => w.x0 >= c.x + c.w - 1 && w.x0 < c.x + c.w + 30 && Math.abs((w.y0 + w.y1) / 2 - (c.y + c.h / 2)) < 6).sort((a, b) => a.x0 - b.x0)[0]; if (r) c.label = r.text; }
+  const nBox = out.length;
+  // 2) empty cells of ruled tables that also hold text
+  for (const t of ruledTables(R, words)) {
+    if (!t.ys || t.rows.length !== t.ys.length - 1) continue;
+    const covered = new Set(); t.merges.forEach(m => { for (let r = m[0]; r <= m[2]; r++) for (let c = m[1]; c <= m[3]; c++) covered.add(r + ',' + c); });
+    t.rows.forEach((row, r) => row.forEach((v, c) => {
+      if (v || covered.has(r + ',' + c) || !row.some(q => q) || t.headerRows && r < t.headerRows && false) return;
+      const x0 = t.xs[c] + 1.5, x1 = t.xs[c + 1] - 1.5, y0 = t.ys[r] + 1.5, y1 = t.ys[r + 1] - 1.5; if (x1 - x0 < 24 || y1 - y0 < 9) return;
+      const lab = row.slice(0, c).filter(Boolean).pop() || (r > 0 ? (t.rows[r - 1][c] || '') : '');
+      add(y1 - y0 > 40 ? 'multiline' : 'text', x0, y0, x1, y1, lab);
+    }));
+  }
+  // 3) underscore runs
+  for (const w of words) {
+    const re = /_{3,}/g; let m; const L = w.text.length;
+    while ((m = re.exec(w.text))) { const wid = s => mfMeasure(s), tot = wid(w.text) || 1, a = w.x0 + (w.x1 - w.x0) * wid(w.text.slice(0, m.index)) / tot, b = w.x0 + (w.x1 - w.x0) * wid(w.text.slice(0, m.index + m[0].length)) / tot; const inner = w.text.slice(0, m.index).replace(/[:_.\s]+$/, '').trim(); add('text', a, w.y0 - 1, b, w.y1 + 1, inner || mfLabel(words, a, w.y0, w.y1)); }
+  }
+  // 4) free-standing horizontal lines (not part of a table, nothing written above them)
+  for (const h of R.H) {
+    if (h.x1 - h.x0 < 36) continue; if (R.V.some(v => v.x >= h.x0 - 3 && v.x <= h.x1 + 3 && h.y >= v.y0 - 3 && h.y <= v.y1 + 3)) continue;
+    const top = h.y - 15; if (blocksText(h.x0, top, h.x1, h.y - 1)) continue; if (h.y - top > 0 && h.x1 - h.x0 > W * 0.9) continue;
+    add('text', h.x0, top, h.x1, h.y - 1, mfLabel(words, h.x0, top, h.y));
+  }
+  // 5) "Label:" followed by empty space
+  const rows = groupRows(words);
+  for (const row of rows) {
+    const ws = row.sort((a, b) => a.x0 - b.x0), last = ws[ws.length - 1]; if (ws.length > 6 || !/:$/.test(last.text)) continue;
+    const x0 = last.x1 + 4, x1 = Math.min(W - 36, x0 + 220); if (x1 - x0 < 60) continue; const y0 = last.y0 - 1, y1 = last.y1 + 2;
+    if (blocksText(x0, y0 + 2, x1, y1 - 2)) continue; add('text', x0, y0, x1, y1, last.text.replace(/:$/, ''));
+  }
+  return out.map(o => ({ ...o, id: MF.uid++, page: pageNo }));
+}
+function mfNameFor(f, taken) { let base = mfClean(f.label) || (f.kind === 'checkbox' ? 'Check' : 'Field'), n = base, k = 2; while (taken.has(n.toLowerCase())) n = base + '_' + k++; taken.add(n.toLowerCase()); return n; }
+function mfAssignNames() { const taken = new Set(MF.fields.filter(f => f.name).map(f => f.name.toLowerCase())); MF.fields.forEach(f => { if (!f.name) f.name = mfNameFor(f, taken); }); }
+async function mfShow() {
+  const s = need('mkform'); $('#mfPg').textContent = `Page ${MF.page + 1} / ${s.pages}`;
+  const cv = $('#mfCanvas'); await renderPageToCanvas(s.pdf, MF.page + 1, MF.scale, cv); const lay = $('#mfLayer'); lay.style.width = cv.width + 'px'; lay.style.height = cv.height + 'px'; MF.vp = { w: cv.width / MF.scale, h: cv.height / MF.scale };
+  mfDraw();
+}
+function mfDraw() {
+  const lay = $('#mfLayer'); lay.innerHTML = ''; const k = MF.scale;
+  for (const f of MF.fields.filter(f => f.page === MF.page)) {
+    const d = el('div', { class: 'mf-f' + (f.kind === 'checkbox' ? ' chk' : '') + (MF.sel === f.id ? ' sel' : ''), title: f.name }); d.dataset.id = f.id;
+    d.style.cssText = `left:${f.x * k}px;top:${f.y * k}px;width:${f.w * k}px;height:${f.h * k}px`; d.append(el('i')); lay.append(d);
+  }
+  const tot = MF.fields.length; $('#mfCount').textContent = `${tot} field${tot === 1 ? '' : 's'} in total` + (MF.fields.filter(f => f.page === MF.page).length !== tot ? ` (${MF.fields.filter(f => f.page === MF.page).length} on this page)` : '');
+  const f = MF.fields.find(f => f.id === MF.sel), side = $('#mfSide'); side.querySelector('.mf-none').style.display = f ? 'none' : ''; side.querySelector('.mf-edit').style.display = f ? '' : 'none';
+  if (f) { if (document.activeElement !== $('#mfName')) $('#mfName').value = f.name; $('#mfKind').value = f.kind; }
+  ['mfText', 'mfCheck', 'mfMulti'].forEach(id => $('#' + id).classList.toggle('mf-btn-on', ({ mfText: 'text', mfCheck: 'checkbox', mfMulti: 'multiline' })[id] === MF.kind));
+}
+function mfBind() {
+  const lay = $('#mfLayer'); let drag = null;
+  const pt = e => { const r = lay.getBoundingClientRect(); return { x: (e.clientX - r.left) / MF.scale, y: (e.clientY - r.top) / MF.scale }; };
+  lay.addEventListener('pointerdown', e => {
+    const p = pt(e), t = e.target.closest('.mf-f'); lay.setPointerCapture(e.pointerId);
+    if (t) { const f = MF.fields.find(f => f.id == t.dataset.id); MF.sel = f.id; drag = { mode: e.target.tagName === 'I' ? 'resize' : 'move', f, p, o: { ...f } }; }
+    else { const id = MF.uid++, kind = MF.kind, f = { id, page: MF.page, kind, x: p.x, y: p.y, w: 1, h: 1, label: '', name: '' }; MF.fields.push(f); MF.sel = id; drag = { mode: 'new', f, p, o: { ...f } }; }
+    mfDraw(); e.preventDefault();
+  });
+  lay.addEventListener('pointermove', e => {
+    if (!drag) return; const p = pt(e), dx = p.x - drag.p.x, dy = p.y - drag.p.y, f = drag.f, o = drag.o;
+    if (drag.mode === 'move') { f.x = Math.max(0, Math.min(MF.vp.w - f.w, o.x + dx)); f.y = Math.max(0, Math.min(MF.vp.h - f.h, o.y + dy)); }
+    else if (drag.mode === 'resize') { f.w = Math.max(6, o.w + dx); f.h = Math.max(6, o.h + dy); }
+    else { f.x = Math.min(drag.p.x, p.x); f.y = Math.min(drag.p.y, p.y); f.w = Math.abs(dx); f.h = Math.abs(dy); if (f.kind === 'checkbox') f.w = f.h = Math.max(f.w, f.h); }
+    mfDraw();
+  });
+  const end = () => { if (!drag) return; const f = drag.f; if (drag.mode === 'new') { if (f.w < 6 || f.h < 6) { if (f.w < 4 && f.h < 4) { f.w = f.kind === 'checkbox' ? 12 : 140; f.h = f.kind === 'checkbox' ? 12 : f.kind === 'multiline' ? 60 : 18; } else { MF.fields = MF.fields.filter(q => q !== f); MF.sel = null; } } if (MF.fields.includes(f)) mfAssignNames(); } drag = null; mfDraw(); };
+  lay.addEventListener('pointerup', end); lay.addEventListener('pointercancel', end);
+  document.addEventListener('keydown', e => { if (!$('#t-mkform').classList.contains('show') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return; if ((e.key === 'Delete' || e.key === 'Backspace') && MF.sel) { MF.fields = MF.fields.filter(f => f.id !== MF.sel); MF.sel = null; mfDraw(); e.preventDefault(); } });
+  $('#mfName').oninput = () => { const f = MF.fields.find(f => f.id === MF.sel); if (f) f.name = $('#mfName').value; };
+  $('#mfKind').onchange = () => { const f = MF.fields.find(f => f.id === MF.sel); if (f) { f.kind = $('#mfKind').value; if (f.kind === 'checkbox') f.w = f.h = Math.min(f.w, f.h, 14); mfDraw(); } };
+  $('#mfDel').onclick = () => { MF.fields = MF.fields.filter(f => f.id !== MF.sel); MF.sel = null; mfDraw(); };
+  $('#mfText').onclick = () => { MF.kind = 'text'; mfDraw(); }; $('#mfCheck').onclick = () => { MF.kind = 'checkbox'; mfDraw(); }; $('#mfMulti').onclick = () => { MF.kind = 'multiline'; mfDraw(); };
+  $('#mfPrev').onclick = () => { if (MF.page > 0) { MF.page--; MF.sel = null; guarded(mfShow, 'Loading page…'); } };
+  $('#mfNext').onclick = () => { if (MF.page < need('mkform').pages - 1) { MF.page++; MF.sel = null; guarded(mfShow, 'Loading page…'); } };
+  $('#mfClear').onclick = () => { MF.fields = MF.fields.filter(f => f.page !== MF.page); MF.sel = null; mfDraw(); };
+  $('#mfDetect').onclick = () => guarded(async () => { const s = need('mkform'); const page = await s.pdf.getPage(MF.page + 1); const found = await mfDetectPage(page, MF.page); page.cleanup(); MF.fields = MF.fields.filter(f => f.page !== MF.page).concat(found); MF.sel = null; mfAssignNames(); mfDraw(); toast(found.length ? `Found ${found.length} field${found.length > 1 ? 's' : ''} on this page.` : 'No blanks found on this page. Drag on the page to draw fields.'); }, 'Looking for blanks…');
+  $('#mfGo').onclick = () => guarded(mfSave, 'Creating fillable form…');
+}
+async function mfSave() {
+  const s = need('mkform'); if (!MF.fields.length) throw new Error('There are no fields yet. Drag on the page to draw one.');
+  const doc = await openPdfLib(s.bytes), L = PDFLib, form = doc.getForm(), pages = doc.getPages(), font = await doc.embedFont(L.StandardFonts.Helvetica); let n = 0;
+  const used = new Set(form.getFields().map(f => f.getName().toLowerCase()));
+  for (const f of MF.fields) {
+    const page = pages[f.page]; if (!page) continue; const F = visualFrame(page), p1 = F.map(f.x, F.VH - f.y), p2 = F.map(f.x + f.w, F.VH - f.y - f.h);
+    const box = { x: Math.min(p1.x, p2.x), y: Math.min(p1.y, p2.y), width: Math.abs(p2.x - p1.x), height: Math.abs(p2.y - p1.y), borderWidth: 0 }; const setRot = fld => { if (F.rot) for (const w of fld.acroField.getWidgets()) w.getOrCreateAppearanceCharacteristics().setRotation(F.rot); };
+    let base = (f.name || 'Field').trim() || 'Field', name = base, k = 2; while (used.has(name.toLowerCase())) name = base + '_' + k++; used.add(name.toLowerCase());
+    if (f.kind === 'checkbox') { const c = form.createCheckBox(name); c.addToPage(page, { ...box, borderWidth: 0.8, borderColor: L.rgb(0.25, 0.25, 0.3) }); setRot(c); }
+    else { const t = form.createTextField(name); if (f.kind === 'multiline') t.enableMultiline(); t.addToPage(page, { ...box, font, backgroundColor: L.rgb(0.92, 0.95, 1) }); setRot(t); try { t.setFontSize(f.kind === 'multiline' ? 10 : Math.max(7, Math.min(12, box.height * 0.65))); } catch (e) { } }
+    n++;
+  }
+  try { form.updateFieldAppearances(font); } catch (e) { }
+  const out = await doc.save(); download(out, baseName(s.name) + '_fillable.pdf');
+  $('#mfRes').innerHTML = `<span class="result">Done ✓ ${n} fillable field${n > 1 ? 's' : ''} added · ${fmtSize(out.length)}</span><div class="hint" style="margin-top:6px">Open it in <a href="#" onclick="go('forms');return false">Fill forms</a> to type into the fields.</div>`;
+}
+initSingle('mkform', async s => {
+  MF.fields = []; MF.page = 0; MF.sel = null; $('#mfCard').style.display = ''; $('#mfRes').innerHTML = '';
+  const rot = []; let warned = 0;
+  for (let i = 1; i <= s.pages; i++) { $('#busyText').textContent = `Looking for blanks… page ${i} of ${s.pages}`; await tick(); const page = await s.pdf.getPage(i); try { MF.fields.push(...await mfDetectPage(page, i - 1)); } catch (e) { warned++; } page.cleanup(); }
+  mfAssignNames(); await mfShow();
+  const ex = (await openPdfLib(s.bytes)).getForm().getFields().length;
+  toast(MF.fields.length ? `Found ${MF.fields.length} blank${MF.fields.length > 1 ? 's' : ''}. Check them, then save.` : 'No blanks found automatically. Drag on the page to draw fields.');
+  $('#mfHint').innerHTML = 'Drag on the page to draw a new field of the chosen type. Click a field to select it, drag to move, pull the orange corner to resize, press Delete to remove.' + (ex ? ` <b>This PDF already has ${ex} fillable field${ex > 1 ? 's' : ''}; they are kept.</b>` : '');
+});
+mfBind();
+
+/* <<<mkform */
 /* ================= EXTRACT IMAGES ================= */
 initSingle('extract');
 function imgObjToCanvas(o) {
