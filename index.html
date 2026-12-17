@@ -302,6 +302,15 @@ table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
 .mf-btn-on{outline:2px solid #2f7de1}
 @media(max-width:800px){.mf-wrap{flex-direction:column}.mf-side{width:100%}}
 /* <<<css-mkform */
+/* >>>css-crop */.cr-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cr-sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+.cr-wrap{display:flex;gap:14px;align-items:flex-start;margin-top:8px}.cr-side{width:260px;flex:none;display:flex;flex-direction:column;gap:8px}.cr-mm{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+.cr-stage{position:relative;overflow:hidden;line-height:0;flex:none;border:1px solid var(--border);background:#888;touch-action:none;cursor:crosshair}.cr-stage canvas{display:block}
+.cr-box{position:absolute;box-sizing:border-box;border:2px solid #e8590c;box-shadow:0 0 0 9999px rgba(0,0,0,.5);cursor:move}
+.cr-box b{position:absolute;width:12px;height:12px;background:#fff;border:2px solid #e8590c;box-sizing:border-box;margin:-6px 0 0 -6px}
+.cr-box b[data-h=nw]{left:0;top:0;cursor:nwse-resize}.cr-box b[data-h=n]{left:50%;top:0;cursor:ns-resize}.cr-box b[data-h=ne]{left:100%;top:0;cursor:nesw-resize}.cr-box b[data-h=e]{left:100%;top:50%;cursor:ew-resize}
+.cr-box b[data-h=se]{left:100%;top:100%;cursor:nwse-resize}.cr-box b[data-h=s]{left:50%;top:100%;cursor:ns-resize}.cr-box b[data-h=sw]{left:0;top:100%;cursor:nesw-resize}.cr-box b[data-h=w]{left:0;top:50%;cursor:ew-resize}
+@media(max-width:800px){.cr-wrap{flex-direction:column}.cr-side{width:100%}.cr-stage{max-width:100%}}
+/* <<<css-crop */
 </style>
 </head>
 <body>
@@ -638,6 +647,7 @@ table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
       <div class="field"><label>Pages</label><input type="text" id="opRange" placeholder="all"></div>
       <div class="field"><label>Quality</label><select id="opQ"><option value="2500" selected>Best (slower)</option><option value="1800">Faster</option></select></div>
       <div class="field"><label>&nbsp;</label><label class="chk"><input type="checkbox" id="opSkip" checked> Skip pages that already have text</label></div>
+      <div class="field"><label>&nbsp;</label><label class="chk" title="Turns sideways or upside-down pages upright and straightens tilted scans, so the text layer lines up with the page"><input type="checkbox" id="opSmart" checked> Auto-rotate &amp; straighten pages</label></div>
       <div class="field"><label>Language</label><select disabled><option>English</option></select></div>
     </div>
     <div class="actions"><button class="btn primary" data-go="ocrpdf">🔎 Make searchable</button><button class="btn" id="opOpen" style="display:none">Open result in View &amp; Edit</button><span class="result" id="opRes"></span></div>
@@ -897,22 +907,38 @@ table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
 </section>
 
 <!-- CROP -->
+<!-- >>>crop -->
 <section class="tool" id="t-crop">
   <h1>Crop pages</h1>
-  <p class="sub">Trim margins from pages (as seen on screen).</p>
+  <p class="sub">Drag the box on the page to choose what to keep, or let the tool find the content and trim the empty margins. Works on any page size and on rotated pages.</p>
   <div class="drop" data-drop="crop"><div class="big">⛶</div><b>Drop a PDF here</b><p>or click to browse</p></div>
   <div class="fileslot"></div>
-  <div class="card">
-    <div class="row">
-      <div class="field"><label>Top (mm)</label><input type="number" id="crT" value="10" min="0"></div>
-      <div class="field"><label>Right (mm)</label><input type="number" id="crR" value="10" min="0"></div>
-      <div class="field"><label>Bottom (mm)</label><input type="number" id="crB" value="10" min="0"></div>
-      <div class="field"><label>Left (mm)</label><input type="number" id="crL" value="10" min="0"></div>
-      <div class="field"><label>Pages</label><input type="text" id="crRange" placeholder="all"></div>
+  <div class="card" id="crCard" style="display:none">
+    <div class="cr-bar">
+      <button class="btn sm" id="crPrev">◀</button><span id="crPg">Page 1 / 1</span><button class="btn sm" id="crNext">▶</button>
+      <span class="cr-sep"></span>
+      <button class="btn sm" id="crAuto">✨ Auto-detect this page</button><button class="btn sm" id="crAutoAll">✨ Auto-detect all pages (one common box)</button><button class="btn sm" id="crReset">↺ Reset</button>
     </div>
-    <div class="actions"><button class="btn primary" data-go="crop">Crop</button></div>
+    <div class="cr-wrap">
+      <div class="cr-stage" id="crStage"><canvas id="crCanvas"></canvas><div class="cr-box" id="crBox"><b data-h="nw"></b><b data-h="n"></b><b data-h="ne"></b><b data-h="e"></b><b data-h="se"></b><b data-h="s"></b><b data-h="sw"></b><b data-h="w"></b></div></div>
+      <div class="cr-side">
+        <div class="field"><label>Crop mode</label><select id="crMode"><option value="same" selected>Same margins on every page</option><option value="each">Trim each page to its own content</option></select></div>
+        <div class="row cr-mm" id="crMm">
+          <div class="field"><label>Top (mm)</label><input type="number" id="crT" value="0" min="0" step="0.5"></div>
+          <div class="field"><label>Bottom (mm)</label><input type="number" id="crB" value="0" min="0" step="0.5"></div>
+          <div class="field"><label>Left (mm)</label><input type="number" id="crL" value="0" min="0" step="0.5"></div>
+          <div class="field"><label>Right (mm)</label><input type="number" id="crR" value="0" min="0" step="0.5"></div>
+        </div>
+        <div class="field" id="crPadF" style="display:none"><label>Space to leave around content (mm)</label><input type="number" id="crPad" value="4" min="0" step="0.5"></div>
+        <div class="field"><label>Pages to crop</label><input type="text" id="crRange" placeholder="all"></div>
+        <p class="hint" id="crHint">Drag inside the box to move it, drag the handles to resize, or drag on the page to draw a new box. The margins are applied to every page you choose.</p>
+      </div>
+    </div>
+    <div class="actions"><button class="btn primary" id="crGo">⛶ Crop and download</button><span class="result" id="crRes"></span></div>
+    <p class="hint">Cropping hides the outside area but it stays inside the file. To remove private information for good, use Redact.</p>
   </div>
 </section>
+<!-- <<<crop -->
 
 <!-- FORMS -->
 <section class="tool" id="t-forms">
@@ -3309,26 +3335,15 @@ function binarize(c) {
     norm[y * W + x] = Math.max(0, Math.min(255, 255 - (Math.max(mean, 60) - v) * 255 / Math.max(mean, 60) * 1.6)); } }
   bin.norm = norm; return bin;
 }
-function estimateSkew(bin, W, H) {
-  const pts = []; const sx = Math.max(1, Math.round(W / 700)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x += sx) if (bin[y * W + x]) pts.push(x, y);
-  if (pts.length < 200) return 0;
-  let best = 0, bestScore = -1;
-  for (let a = -6; a <= 6.001; a += 0.2) {
-    const t = Math.tan(a * Math.PI / 180); const hist = new Float64Array(H + W + 2); const off = Math.ceil(W * 0.11);
-    for (let i = 0; i < pts.length; i += 2) { const yy = Math.round(pts[i + 1] - pts[i] * t) + off; if (yy >= 0 && yy < hist.length) hist[yy]++; }
-    let sc = 0; for (let i = 0; i < hist.length; i++) sc += hist[i] * hist[i];
-    if (sc > bestScore) { bestScore = sc; best = a; }
-  }
-  return best;
-}
 function preprocess(c, opts = {}) {
   let W = c.width, H = c.height; let bin = binarize(c);
-  const ang = opts.deskew === false ? 0 : estimateSkew(bin, W, H);
+  const ang = opts.deskew === false ? 0 : estimateSkew(bin, W, H); if (opts.info) opts.info.skew = Math.abs(ang) >= 0.3 ? ang : 0;
   if (Math.abs(ang) >= 0.3) {
     const r = el('canvas', { width: W, height: H }); const g = r.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.translate(W / 2, H / 2); g.rotate(-ang * Math.PI / 180); g.translate(-W / 2, -H / 2); g.drawImage(c, 0, 0);
     c.getContext('2d').drawImage(r, 0, 0); r.width = r.height = 0; bin = binarize(c);
   }
+  clearEdgeBlobs(bin, W, H);
   // remove long horizontal / vertical runs (allowing tiny gaps from blur/noise)
   // adaptive thresholds: typical letter stroke lengths (90th percentile of runs) — gridlines are far longer
   const runStats = (len, n, at) => { const L = []; for (let j = 0; j < n; j++) { let r = 0; for (let i = 0; i <= len; i++) { if (i < len && bin[at(i, j)]) r++; else { if (r >= 4) L.push(r); r = 0; } } } L.sort((x, y) => x - y); return L.length ? L[Math.floor(L.length * 0.9)] : 20; };
@@ -3349,14 +3364,130 @@ function preprocess(c, opts = {}) {
   g.putImageData(img, 0, 0);
   return seps;
 }
+/* >>>ocr2 */
+/* ================= OCR v2: auto-rotate, straighten, edge clean-up, retries, text-layer alignment ================= */
+function skewBest(bin, W, H, tr) { // [angle, score] — how well text lines line up horizontally (tr: look at the page turned sideways)
+  const pts = []; const sx = Math.max(1, Math.round(Math.max(W, H) / 700));
+  if (!tr) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x += sx) if (bin[y * W + x]) pts.push(x, y); }
+  else { for (let x = 0; x < W; x++) for (let y = 0; y < H; y += sx) if (bin[y * W + x]) pts.push(y, x); }
+  if (pts.length < 200) return [0, 0];
+  const Wd = tr ? H : W, Hd = tr ? W : H, off = Math.ceil(Wd * 0.11), size = Hd + Wd + 2 + 2 * off;
+  const score = a => { const t = Math.tan(a * Math.PI / 180), hist = new Float64Array(size); for (let i = 0; i < pts.length; i += 2) { const yy = Math.round(pts[i + 1] - pts[i] * t) + off; if (yy >= 0 && yy < size) hist[yy]++; } let sc = 0; for (let i = 0; i < size; i++) sc += hist[i] * hist[i]; return sc; };
+  let best = 0, bs = -1; for (let a = -8; a <= 8.001; a += 0.4) { const v = score(a); if (v > bs) { bs = v; best = a; } }
+  const c0 = best; for (let a = c0 - 0.4; a <= c0 + 0.401; a += 0.05) { const v = score(a); if (v > bs) { bs = v; best = a; } }
+  return [best, bs / (pts.length / 2) ** 2];
+}
+function estimateSkew(bin, W, H) { return skewBest(bin, W, H, false)[0]; }
+/* big dark blobs that touch the page edge (scanner shadow, table under a photo) confuse OCR: erase them */
+function clearEdgeBlobs(bin, W, H) {
+  const seen = new Uint8Array(W * H), stack = new Int32Array(W * H), minArea = Math.max(1500, W * H * 0.002); let erased = 0;
+  const seeds = []; for (let x = 0; x < W; x++) { seeds.push(x, (H - 1) * W + x); } for (let y = 0; y < H; y++) { seeds.push(y * W, y * W + W - 1); }
+  for (const s of seeds) {
+    if (!bin[s] || seen[s]) continue; let sp = 0, n = 0, edge = 0; const list = []; stack[sp++] = s; seen[s] = 1;
+    while (sp) { const i = stack[--sp]; list.push(i); n++; const x = i % W, y = (i / W) | 0; if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge++;
+      if (x > 0 && bin[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; stack[sp++] = i - 1; } if (x < W - 1 && bin[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; stack[sp++] = i + 1; }
+      if (y > 0 && bin[i - W] && !seen[i - W]) { seen[i - W] = 1; stack[sp++] = i - W; } if (y < H - 1 && bin[i + W] && !seen[i + W]) { seen[i + W] = 1; stack[sp++] = i + W; } }
+    if (n >= minArea && edge >= 20) { for (const i of list) { bin[i] = 0; bin.norm[i] = 255; } erased += n; }
+  }
+  // thicken a little so anti-aliased fringes go too
+  if (erased) { const nb = bin.norm; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (nb[i] < 255 && (nb[i - 1] === 255 && !bin[i - 1] || nb[i + 1] === 255 && !bin[i + 1])) { /* keep: only blobs, not text */ } } }
+  return erased;
+}
+function rotateCanvasCW(c, r) { // returns a NEW canvas turned r degrees clockwise (0/90/180/270)
+  const W = c.width, H = c.height, o = el('canvas', { width: r % 180 ? H : W, height: r % 180 ? W : H }), g = o.getContext('2d', { willReadFrequently: true });
+  if (r === 90) { g.translate(H, 0); g.rotate(Math.PI / 2); } else if (r === 180) { g.translate(W, H); g.rotate(Math.PI); } else if (r === 270) { g.translate(0, W); g.rotate(-Math.PI / 2); }
+  g.drawImage(c, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); return o;
+}
+/* point in the turned canvas -> point in the original canvas (W,H = original size) */
+function unrotatePoint(r, x, y, W, H) { return r === 90 ? [y, H - x] : r === 180 ? [W - x, H - y] : r === 270 ? [W - y, x] : [x, y]; }
+async function quickOcrScore(c) { // how much confident text can be read — used to tell which way up a page is
+  const w = await getOcr(), s = Math.min(1, 1700 / Math.max(c.width, c.height)), t = el('canvas', { width: Math.round(c.width * s), height: Math.round(c.height * s) });
+  const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height);
+  const { data } = await w.recognize(t, {}, { blocks: true, text: false, hocr: false, tsv: false }); t.width = t.height = 0;
+  let sc = 0; for (const x of data.words || []) { const a = x.text.replace(/[^A-Za-z]/g, '').length; if (a >= 3) sc += Math.max(0, x.confidence - 45) * Math.min(a, 8); } return sc;
+}
+let ocrOrientHint = 0;
+async function detectOrientation(c) { // 0 / 90 / 180 / 270 degrees clockwise needed to make the text upright
+  const s = Math.min(1, 1000 / Math.max(c.width, c.height)), W = Math.round(c.width * s), H = Math.round(c.height * s), t = el('canvas', { width: W, height: H }), g = t.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(c, 0, 0, W, H); const bin = binarize(t); clearEdgeBlobs(bin, W, H); t.width = t.height = 0;
+  let ink = 0; for (let i = 0; i < bin.length; i += 3) ink += bin[i]; if (ink < 150) return 0; // (almost) blank page
+  const h = skewBest(bin, W, H, false)[1], v = skewBest(bin, W, H, true)[1], sideways = v > h * 1.3;
+  const test = async r => quickOcrScore(r ? rotateCanvasCW(c, r) : c);
+  if (!sideways) { const s0 = await test(0); if (s0 >= 4000) return 0; const s180 = await test(180); return s180 > s0 * 2.5 + 200 ? 180 : 0; }
+  const a = await test(90), b = await test(270); if (Math.max(a, b) < 60) return 0; return a >= b ? 90 : 270;
+}
+const fixNumberTokens = t => t.replace(/\S+/g, w => { if (w.length < 2 || !/^[\d.,\-+%/:Ool|ISBZ]+$/.test(w) || (w.match(/\d/g) || []).length < 2) return w; return w.replace(/[Oo]/g, '0').replace(/[l|I]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2'); });
+/* reading order for two-column pages: left column first, then the right one (full-width lines such as headings and tables split the blocks) */
+function orderWords(ws, W) {
+  if (ws.length < 30) return ws; const mh = median(ws.map(w => w.bbox.y1 - w.bbox.y0)) || 20, yc = w => (w.bbox.y0 + w.bbox.y1) / 2;
+  const sorted = [...ws].sort((a, b) => yc(a) - yc(b)), lines = [];
+  for (const w of sorted) { const l = lines[lines.length - 1]; if (l && Math.abs(yc(w) - l.yc) <= 0.6 * mh) { l.w.push(w); l.yc = (l.yc * (l.w.length - 1) + yc(w)) / l.w.length; } else lines.push({ yc: yc(w), w: [w] }); }
+  if (lines.length < 12) return ws; lines.forEach(l => l.w.sort((a, b) => a.bbox.x0 - b.bbox.x0));
+  const BIN = 4, nb = Math.ceil(W / BIN), cross = new Int32Array(nb);
+  for (const l of lines) { const seen = new Set(); for (const w of l.w) for (let b = Math.floor(w.bbox.x0 / BIN); b <= Math.floor(w.bbox.x1 / BIN) && b < nb; b++) seen.add(b); for (const b of seen) cross[b]++; }
+  const lim = 0.25 * lines.length; let best = null, run = null;
+  for (let b = Math.floor(nb * 0.3); b <= Math.ceil(nb * 0.7); b++) { if (cross[b] <= lim) { if (!run) run = { a: b, z: b }; run.z = b; if (!best || run.z - run.a > best.z - best.a) best = { ...run }; } else run = null; }
+  if (!best || (best.z - best.a + 1) * BIN < Math.max(14, 0.8 * mh)) return ws;
+  const gx0 = best.a * BIN, gx1 = (best.z + 1) * BIN, mid = (gx0 + gx1) / 2;
+  const kind = lines.map(l => { const crosses = l.w.some(w => w.bbox.x0 < gx0 - 1 && w.bbox.x1 > gx1 + 1) || l.w.some(w => w.bbox.x0 < gx1 && w.bbox.x1 > gx0 && (w.bbox.x1 - w.bbox.x0) > 0.9 * (gx1 - gx0) + 2 * mh); if (crosses) return 'F'; const L = l.w.some(w => w.bbox.x1 <= mid), R = l.w.some(w => w.bbox.x0 >= mid); return L && R ? 'S' : 'O'; });
+  if (kind.filter(k => k === 'S').length < 0.25 * lines.length) return ws;
+  const out = []; let blk = [];
+  const flush = () => { if (!blk.length) return; const left = [], right = []; for (const l of blk) for (const w of l.w) ((w.bbox.x0 + w.bbox.x1) / 2 < mid ? left : right).push(w); out.push(...left, ...right); blk = []; };
+  lines.forEach((l, i) => { if (kind[i] === 'F') { flush(); out.push(...l.w); } else blk.push(l); }); flush();
+  return out.length === ws.length ? out : ws;
+}
+/* one page, start to finish: turn upright, straighten, clean, read. Returns words in the ORIGINAL canvas's pixel space plus a quality report. */
+async function ocrPageSmart(c0, label, opts = {}) {
+  const W0 = c0.width, H0 = c0.height; let rot = 0;
+  if (opts.orient !== false) { try { $('#busyText').textContent = `${label} — checking orientation…`; await tick(); rot = await detectOrientation(c0); } catch (e) { console.warn('orient', e); } }
+  let c = rot ? rotateCanvasCW(c0, rot) : c0; const owned = !!rot;
+  if (!owned) { c = el('canvas', { width: W0, height: H0 }); c.getContext('2d', { willReadFrequently: true }).drawImage(c0, 0, 0); }
+  const W = c.width, H = c.height; const info = { seps: [] }; info.seps = preprocess(c, { deskew: opts.deskew !== false, info });
+  const skew = info.skew || 0, w = await getOcr();
+  ocrProgress = m => { if (m.status === 'recognizing text') $('#busyText').textContent = `${label} — recognizing text ${Math.round(m.progress * 100)}%`; };
+  const run = async psm => { await w.setParameters({ tessedit_pageseg_mode: String(psm) }); const { data } = await w.recognize(c, {}, { blocks: true, text: true, hocr: false, tsv: false }); return data.words || []; };
+  const quality = ws => { const good = ws.filter(x => x.text.replace(/\W/g, '').length >= 2); return good.length ? good.reduce((a, x) => a + x.confidence, 0) / good.length : 0; };
+  let words = await run(opts.psm || 4), q = quality(words), tried = [opts.psm || 4];
+  if (opts.retry !== false && (q < 70 || words.length < 8)) { // try other page layouts, keep the best
+    for (const psm of [3, 6]) { try { const w2 = await run(psm), q2 = quality(w2); tried.push(psm); if (w2.length * q2 > words.length * q * 1.08) { words = w2; q = q2; } } catch (e) { } }
+  }
+  await w.setParameters({ tessedit_pageseg_mode: '4' }); ocrProgress = null;
+  // low-resolution pages: if text is tiny, read again 1.7x bigger
+  const mh = median(words.map(x => x.bbox.y1 - x.bbox.y0).filter(v => v > 0));
+  if (opts.retry !== false && words.length && mh < 17 && Math.max(W, H) < 5200) {
+    const f = 1.7, up = el('canvas', { width: Math.round(W * f), height: Math.round(H * f) }), g = up.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, up.width, up.height);
+    const { data } = await w.recognize(up, {}, { blocks: true, text: true, hocr: false, tsv: false });
+    const sc = o => o && { x0: o.x0 / f, y0: o.y0 / f, x1: o.x1 / f, y1: o.y1 / f };
+    const w3 = (data.words || []).map(x => ({ ...x, bbox: sc(x.bbox), baseline: sc(x.baseline), line: x.line && { ...x.line, bbox: sc(x.line.bbox), baseline: sc(x.line.baseline) } }));
+    up.width = up.height = 0; const q3 = quality(w3); if (w3.length * q3 > words.length * q * 1.05) { words = w3; q = q3; }
+  }
+  // clean the words
+  const CW = W; words = words.filter(x => !((x.bbox.x0 <= 2 || x.bbox.x1 >= CW - 3) && x.text.trim().length <= 2)).map(x => ({ ...x, text: fixNumberTokens(x.text.replace(/^[|\[\]{}¦]+|[|\[\]{}¦]+$/g, '').trim()) }))
+    .filter(x => x.text && !/^[|!_\-—=~'".,:;]+$/.test(x.text) && (x.confidence > 35 || /[A-Za-z0-9]{2}/.test(x.text)));
+  // geometry in the original canvas: baseline start/end of every word, undoing straightening and turning
+  const ca = Math.cos(skew * Math.PI / 180), sa = Math.sin(skew * Math.PI / 180), cx = W / 2, cy = H / 2;
+  const rb = opts.keepTurn ? 0 : rot, back = (x, y) => { const dx = x - cx, dy = y - cy; return unrotatePoint(rb, cx + dx * ca - dy * sa, cy + dx * sa + dy * ca, W0, H0); };
+  words = orderWords(words, W);
+  const out = words.map(x => {
+    const lb = x.line ? x.line.bbox : x.bbox, bl = x.baseline || (x.line && x.line.baseline), lineH = lb.y1 - lb.y0, fb = x.bbox.y1 - lineH * 0.18;
+    const yAt = px => (bl && bl.x1 !== bl.x0) ? bl.y0 + (bl.y1 - bl.y0) * (px - bl.x0) / (bl.x1 - bl.x0) : fb;
+    const A = back(x.bbox.x0, yAt(x.bbox.x0)), B = back(x.bbox.x1, yAt(x.bbox.x1));
+    return { text: x.text, conf: x.confidence, ax: A[0], ay: A[1], bx: B[0], by: B[1], lineH, bbox: x.bbox };
+  });
+  if (owned) c.width = c.height = 0; else { c.width = c.height = 0; }
+  return { words: out, rot, skew, conf: q, tried };
+}
+
+/* <<<ocr2 */
 async function ocrCanvas(canvas, label, opts = {}) {
+  if (opts.orient !== false && !opts.raw) { try { const r = await detectOrientation(canvas); if (r) { const t = rotateCanvasCW(canvas, r); canvas.width = t.width; canvas.height = t.height; canvas.getContext('2d').drawImage(t, 0, 0); t.width = t.height = 0; } } catch (e) { console.warn('orient', e); } }
   const seps = preprocess(canvas, opts);
   const w = await getOcr();
   ocrProgress = m => { if (m.status === 'recognizing text') $('#busyText').textContent = `${label} — recognizing text ${Math.round(m.progress * 100)}%`; };
   const { data } = await w.recognize(canvas, {}, { blocks: true, text: true, hocr: false, tsv: false });
   ocrProgress = null;
   const CW = canvas.width;
-  return (data.words || []).filter(x => !((x.bbox.x0 <= 2 || x.bbox.x1 >= CW - 3) && x.text.trim().length <= 2)).map(x => ({ ...x, text: x.text.replace(/^[|\[\]{}¦]+|[|\[\]{}¦]+$/g, '').trim() }))
+  return (data.words || []).filter(x => !((x.bbox.x0 <= 2 || x.bbox.x1 >= CW - 3) && x.text.trim().length <= 2)).map(x => ({ ...x, text: fixNumberTokens(x.text.replace(/^[|\[\]{}¦]+|[|\[\]{}¦]+$/g, '').trim()) }))
     .filter(x => x.text && !/^[|!_\-—=~'".,:;]+$/.test(x.text) && (x.confidence > 35 || /[A-Za-z0-9]{2}/.test(x.text)))
     .map(x => opts.raw ? x : ({ text: x.text, x0: x.bbox.x0, x1: x.bbox.x1, y0: x.bbox.y0, y1: x.bbox.y1, h: x.bbox.y1 - x.bbox.y0 }))
     .concat(seps.length && !opts.raw ? [{ seps }] : []);
@@ -3621,7 +3752,7 @@ initSingle('ocrpdf');
 let opLast = null;
 async function applyOcrPdf(bytes, opts = {}) {
   const js = await openPdfJs(bytes, opts.name); const doc = await openPdfLib(bytes); const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
-  let done = 0, skipped = 0, words = 0; const pages = doc.getPages(); const idx = parseRange(opts.range || '', pages.length);
+  let done = 0, skipped = 0, words = 0, turned = 0, straightened = 0; const low = [], pageConf = []; const pages = doc.getPages(); const idx = parseRange(opts.range || '', pages.length);
   try {
     for (const i of idx) {
       const label = `${opts.label || ''}Page ${i + 1} of ${pages.length}`; $('#busyText').textContent = label + '…'; await tick();
@@ -3629,27 +3760,25 @@ async function applyOcrPdf(bytes, opts = {}) {
       if (opts.skipText !== false) { const tc = await pg.getTextContent(); if (tc.items.filter(x => x.str.trim()).length > 3) { skipped++; continue; } }
       const vp1 = pg.getViewport({ scale: 1 }); const k = Math.min(4, (opts.px || 2500) / Math.max(vp1.width, vp1.height));
       const c = await renderPageToCanvas(js, i + 1, k);
-      const ws = await ocrCanvas(c, label, { deskew: false, raw: true }); c.width = c.height = 0;
-      const page = pages[i]; const F = visualFrame(page); const pieces = [];
-      for (const w of ws) {
-        const lb = w.line ? w.line.bbox : w.bbox; const lineH = (lb.y1 - lb.y0) / k;
-        let base = w.bbox.y1 - (lb.y1 - lb.y0) * 0.18;
-        const bl = w.baseline || (w.line && w.line.baseline);
-        if (bl && bl.x1 !== bl.x0) { const cx = (w.bbox.x0 + w.bbox.x1) / 2; base = bl.y0 + (bl.y1 - bl.y0) * (cx - bl.x0) / (bl.x1 - bl.x0); }
-        const o = F.map(w.bbox.x0 / k, F.VH - base / k);
-        pieces.push({ text: w.text, x: o.x, y: o.y, size: Math.max(3, lineH * 0.78), width: (w.bbox.x1 - w.bbox.x0) / k, angle: F.rot });
+      const r = await ocrPageSmart(c, label, { orient: opts.smart !== false, deskew: opts.smart !== false, keepTurn: opts.smart !== false }); c.width = c.height = 0;
+      const page = pages[i]; if (r.rot) page.setRotation(PDFLib.degrees((page.getRotation().angle + r.rot) % 360)); const F = visualFrame(page); const pieces = [];
+      for (const w of r.words) {
+        const A = F.map(w.ax / k, F.VH - w.ay / k), dx = (w.bx - w.ax) / k, dy = (w.by - w.ay) / k, width = Math.hypot(dx, dy);
+        pieces.push({ text: w.text, x: A.x, y: A.y, size: Math.max(3, w.lineH / k * 0.78), width, angle: F.rot - Math.atan2(dy, dx) * 180 / Math.PI });
       }
-      addInvisibleText(page, font, pieces); words += pieces.length; done++;
+      addInvisibleText(page, font, pieces); words += pieces.length; done++; if (r.rot) turned++; if (Math.abs(r.skew) >= 0.3) straightened++;
+      pageConf.push(r.conf); if (r.conf < 70 && pieces.length) low.push({ page: i + 1, conf: Math.round(r.conf) }); else if (!pieces.length) low.push({ page: i + 1, conf: 0 });
     }
   } finally { js.destroy(); }
-  return { bytes: await doc.save(), done, skipped, words };
+  return { bytes: await doc.save(), done, skipped, words, turned, straightened, low, conf: pageConf.length ? pageConf.reduce((a, b) => a + b, 0) / pageConf.length : 0 };
 }
 async function goOcrpdf() {
-  const s = need('ocrpdf'); const r = await applyOcrPdf(s.bytes, { name: s.name, range: $('#opRange').value, px: +$('#opQ').value, skipText: $('#opSkip').checked });
+  const s = need('ocrpdf'); const r = await applyOcrPdf(s.bytes, { name: s.name, range: $('#opRange').value, px: +$('#opQ').value, skipText: $('#opSkip').checked, smart: $('#opSmart').checked });
   if (!r.done) { $('#opRes').innerHTML = `<span class="warn">Nothing to do: all ${r.skipped} page(s) already contain text.</span>`; return; }
   opLast = { name: baseName(s.name) + '-searchable.pdf', bytes: r.bytes };
   download(r.bytes, opLast.name); $('#opOpen').style.display = '';
-  $('#opRes').textContent = `Done ✓ ${r.done} page(s) recognized, ${r.words.toLocaleString()} words added` + (r.skipped ? ` · ${r.skipped} already had text` : '');
+  const bits = [`Done ✓ ${r.done} page(s) recognized, ${r.words.toLocaleString()} words added`, `average confidence ${Math.round(r.conf)}%`]; if (r.skipped) bits.push(`${r.skipped} already had text`); if (r.turned) bits.push(`${r.turned} turned upright`); if (r.straightened) bits.push(`${r.straightened} straightened`);
+  $("#opRes").innerHTML = escHtml(bits.join(' · ')) + (r.low.length ? `<div class="warn" style="margin-top:6px">⚠ Low-quality reading on ${r.low.length > 8 ? r.low.length + ' pages' : 'page ' + r.low.map(x => x.page + ' (' + x.conf + '%)').join(', ')}. The scan may be faint, blurry or small. Try <a href="#" onclick="go('scan');return false">Scan cleanup</a> first, or use Best quality.</div>` : '');
 }
 $('#opOpen').onclick = () => opLast && guarded(() => openInViewer(new File([opLast.bytes], opLast.name, { type: 'application/pdf' }), opLast.bytes), 'Opening…');
 
@@ -5048,20 +5177,84 @@ async function applyPagenum(bytes, ctx = {}) {
 async function goPagenum() { const s = need('pagenum'); const r = await applyPagenum(s.bytes, { file: baseName(s.name) }); download(r.bytes, baseName(s.name) + ($('#nStyle').value === 'bates' ? '-bates' : '-numbered') + '.pdf'); toast(`Numbered ${r.first} … ${r.last}`); }
 $('#nStyle').onchange = () => { const b = $('#nStyle').value === 'bates'; $$('.nB').forEach(x => x.style.display = b ? '' : 'none'); if (b && /Page \{n\}/.test($('#nFmt').value)) { $('#nFmt').value = '{bates}'; $('#nPos').value = 'br'; } if (!b && $('#nFmt').value === '{bates}') { $('#nFmt').value = 'Page {n} of {total}'; $('#nPos').value = 'bc'; } };
 
+/* >>>crop */
 /* ================= CROP ================= */
-initSingle('crop');
-async function goCrop() {
-  const s = need('crop'); const doc = await openPdfLib(s.bytes); const pages = doc.getPages();
-  const t = +$('#crT').value * MM, r = +$('#crR').value * MM, b = +$('#crB').value * MM, l = +$('#crL').value * MM;
-  for (const i of parseRange($('#crRange').value, pages.length)) {
-    const page = pages[i]; const F = visualFrame(page);
-    if (l + r >= F.VW - 10 || t + b >= F.VH - 10) throw new Error(`Margins are larger than page ${i + 1}.`);
-    const p1 = F.map(l, b), p2 = F.map(F.VW - r, F.VH - t);
-    const x = Math.min(p1.x, p2.x), y = Math.min(p1.y, p2.y), w = Math.abs(p2.x - p1.x), h = Math.abs(p2.y - p1.y);
-    page.setCropBox(x, y, w, h); page.setMediaBox(x, y, w, h);
-  }
-  download(await doc.save(), baseName(s.name) + '-cropped.pdf'); toast('Cropped.');
+const CR = { page: 0, k: 1, vw: 1, vh: 1, M: { l: 0, t: 0, r: 0, b: 0 } }; // margins in points, as seen on screen
+const crMm = v => Math.round(v / MM * 10) / 10;
+/* find where the content is on a page: returns margins in points, or null for a blank page */
+async function crContent(pdf, pageNo) {
+  const page = await pdf.getPage(pageNo), vp0 = page.getViewport({ scale: 1, rotation: page.rotate }); page.cleanup();
+  const k = Math.min(1.5, 1000 / Math.max(vp0.width, vp0.height)), c = await renderPageToCanvas(pdf, pageNo, k), W = c.width, H = c.height, g = c.getContext('2d', { willReadFrequently: true }), d = g.getImageData(0, 0, W, H).data;
+  const bins = new Map(), put = (x, y) => { const i = (y * W + x) * 4, key = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | (d[i + 2] >> 4); const e = bins.get(key) || [0, 0, 0, 0]; e[0]++; e[1] += d[i]; e[2] += d[i + 1]; e[3] += d[i + 2]; bins.set(key, e); };
+  for (let x = 0; x < W; x += 2) { put(x, 0); put(x, H - 1); } for (let y = 0; y < H; y += 2) { put(0, y); put(W - 1, y); }
+  let best = null; for (const e of bins.values()) if (!best || e[0] > best[0]) best = e; const bg = [best[1] / best[0], best[2] / best[0], best[3] / best[0]];
+  const col = new Int32Array(W), row = new Int32Array(H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) > 60) { col[x]++; row[y]++; } }
+  c.width = c.height = 0; const tc = 2, first = (a) => a.findIndex(v => v >= tc), last = (a) => { for (let i = a.length - 1; i >= 0; i--) if (a[i] >= tc) return i; return -1; };
+  const x0 = first(col), x1 = last(col), y0 = first(row), y1 = last(row); if (x0 < 0 || y0 < 0) return null;
+  return { l: x0 / k, t: y0 / k, r: vp0.width - (x1 + 1) / k, b: vp0.height - (y1 + 1) / k, vw: vp0.width, vh: vp0.height };
 }
+function crSyncInputs() { $('#crT').value = crMm(CR.M.t); $('#crB').value = crMm(CR.M.b); $('#crL').value = crMm(CR.M.l); $('#crR').value = crMm(CR.M.r); }
+function crClamp() { const M = CR.M; for (const q of 'ltrb') M[q] = Math.max(0, M[q]); if (M.l + M.r > CR.vw - 20) { const e = (M.l + M.r - (CR.vw - 20)) / 2; M.l = Math.max(0, M.l - e); M.r = Math.max(0, M.r - e); } if (M.t + M.b > CR.vh - 20) { const e = (M.t + M.b - (CR.vh - 20)) / 2; M.t = Math.max(0, M.t - e); M.b = Math.max(0, M.b - e); } }
+function crDraw() {
+  crClamp(); const b = $('#crBox'), k = CR.k, M = CR.M; b.style.left = M.l * k + 'px'; b.style.top = M.t * k + 'px'; b.style.width = (CR.vw - M.l - M.r) * k + 'px'; b.style.height = (CR.vh - M.t - M.b) * k + 'px';
+  b.style.display = $('#crMode').value === 'each' ? 'none' : ''; if (document.activeElement.tagName !== 'INPUT') crSyncInputs();
+}
+async function crShow() {
+  const s = need('crop'); $('#crPg').textContent = `Page ${CR.page + 1} / ${s.pages}`;
+  const page = await s.pdf.getPage(CR.page + 1), vp = page.getViewport({ scale: 1, rotation: page.rotate }); page.cleanup();
+  CR.vw = vp.width; CR.vh = vp.height; const avail = Math.max(280, Math.min(640, $('#crCard').clientWidth - 300)); CR.k = Math.min(1.6, avail / vp.width, 620 / vp.height) || 1;
+  await renderPageToCanvas(s.pdf, CR.page + 1, CR.k, $('#crCanvas')); crDraw();
+}
+(function crBind() {
+  const stage = $('#crStage'); let drag = null; const pt = e => { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / CR.k, y: (e.clientY - r.top) / CR.k }; };
+  stage.addEventListener('pointerdown', e => {
+    if ($('#crMode').value === 'each') return; const p = pt(e), h = e.target.dataset && e.target.dataset.h; stage.setPointerCapture(e.pointerId);
+    if (h) drag = { mode: h, p, M: { ...CR.M } }; else if (e.target.id === 'crBox' && CR.M.l + CR.M.r + CR.M.t + CR.M.b > 2) drag = { mode: 'move', p, M: { ...CR.M } }; else { drag = { mode: 'new', p, M: { ...CR.M } }; }
+    e.preventDefault();
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag) return; const p = pt(e), dx = p.x - drag.p.x, dy = p.y - drag.p.y, o = drag.M, M = CR.M, m = drag.mode;
+    if (m === 'move') { const w = CR.vw - o.l - o.r, h = CR.vh - o.t - o.b, l = Math.max(0, Math.min(CR.vw - w, o.l + dx)), t = Math.max(0, Math.min(CR.vh - h, o.t + dy)); M.l = l; M.r = CR.vw - w - l; M.t = t; M.b = CR.vh - h - t; }
+    else if (m === 'new') { const x0 = Math.max(0, Math.min(drag.p.x, p.x)), x1 = Math.min(CR.vw, Math.max(drag.p.x, p.x)), y0 = Math.max(0, Math.min(drag.p.y, p.y)), y1 = Math.min(CR.vh, Math.max(drag.p.y, p.y)); M.l = x0; M.r = CR.vw - x1; M.t = y0; M.b = CR.vh - y1; }
+    else { if (m.includes('w')) M.l = Math.max(0, Math.min(CR.vw - o.r - 20, o.l + dx)); if (m.includes('e')) M.r = Math.max(0, Math.min(CR.vw - o.l - 20, o.r - dx)); if (m.includes('n')) M.t = Math.max(0, Math.min(CR.vh - o.b - 20, o.t + dy)); if (m.includes('s')) M.b = Math.max(0, Math.min(CR.vh - o.t - 20, o.b - dy)); }
+    crDraw();
+  });
+  const end = () => { drag = null; crSyncInputs(); }; stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  for (const [id, q] of [['crT', 't'], ['crB', 'b'], ['crL', 'l'], ['crR', 'r']]) $('#' + id).oninput = () => { CR.M[q] = Math.max(0, (+$('#' + id).value || 0) * MM); crDraw(); };
+  $('#crMode').onchange = () => { const each = $('#crMode').value === 'each'; $('#crPadF').style.display = each ? '' : 'none'; $('#crMm').style.display = each ? 'none' : ''; $('#crAutoAll').style.display = each ? 'none' : ''; $('#crAuto').style.display = each ? 'none' : ''; $('#crReset').style.display = each ? 'none' : '';
+    $('#crHint').textContent = each ? 'Each page is cut down to its own text and pictures, leaving the space you set around them. Blank pages are left alone. Pages will end up with different sizes.' : 'Drag inside the box to move it, drag the handles to resize, or drag on the page to draw a new box. The margins are applied to every page you choose.'; crDraw(); };
+  $('#crPrev').onclick = () => { if (CR.page > 0) { CR.page--; guarded(crShow, 'Loading page…'); } };
+  $('#crNext').onclick = () => { if (CR.page < need('crop').pages - 1) { CR.page++; guarded(crShow, 'Loading page…'); } };
+  $('#crReset').onclick = () => { CR.M = { l: 0, t: 0, r: 0, b: 0 }; crDraw(); $('#crRes').textContent = ''; };
+  const pad = () => (+$('#crPad').value || 0) * MM;
+  $('#crAuto').onclick = () => guarded(async () => { const c = await crContent(need('crop').pdf, CR.page + 1); if (!c) throw new Error('This page looks blank.'); const p = 4 * MM; CR.M = { l: Math.max(0, c.l - p), t: Math.max(0, c.t - p), r: Math.max(0, c.r - p), b: Math.max(0, c.b - p) }; crDraw(); }, 'Finding content…');
+  $('#crAutoAll').onclick = () => guarded(async () => {
+    const s = need('crop'), idx = parseRange($('#crRange').value, s.pages); let M = null, n = 0;
+    for (const i of idx) { $('#busyText').textContent = `Finding content… page ${++n} of ${idx.length}`; await tick(); const c = await crContent(s.pdf, i + 1); if (!c) continue; const q = { l: c.l, t: c.t, r: c.r, b: c.b }; M = M ? { l: Math.min(M.l, q.l), t: Math.min(M.t, q.t), r: Math.min(M.r, q.r), b: Math.min(M.b, q.b) } : q; }
+    if (!M) throw new Error('All the chosen pages look blank.'); const p = 4 * MM; CR.M = { l: Math.max(0, M.l - p), t: Math.max(0, M.t - p), r: Math.max(0, M.r - p), b: Math.max(0, M.b - p) }; crDraw();
+    $('#crRes').textContent = 'Box set to fit the content of all chosen pages.';
+  }, 'Finding content…');
+  $('#crGo').onclick = () => guarded(goCrop, 'Cropping…'); void pad;
+})();
+initSingle('crop', async s => { CR.page = 0; CR.M = { l: 0, t: 0, r: 0, b: 0 }; $('#crCard').style.display = ''; $('#crRes').textContent = ''; await crShow(); });
+async function goCrop() {
+  const s = need('crop'), doc = await openPdfLib(s.bytes), pages = doc.getPages(), idx = parseRange($('#crRange').value, pages.length), each = $('#crMode').value === 'each'; let n = 0, blank = 0, M0 = { ...CR.M };
+  if (!each && !(M0.l + M0.r + M0.t + M0.b > 0.5)) throw new Error('Nothing to crop yet. Drag a box on the page or press Auto-detect.');
+  for (const i of idx) {
+    let M = M0; if (each) { $('#busyText').textContent = `Trimming page ${++n} of ${idx.length}…`; await tick(); const c = await crContent(s.pdf, i + 1), p = (+$('#crPad').value || 0) * MM; if (!c) { blank++; continue; } M = { l: Math.max(0, c.l - p), t: Math.max(0, c.t - p), r: Math.max(0, c.r - p), b: Math.max(0, c.b - p) }; }
+    const page = pages[i], F = visualFrame(page);
+    if (M.l + M.r >= F.VW - 10 || M.t + M.b >= F.VH - 10) throw new Error(`The crop box is larger than page ${i + 1}.`);
+    const p1 = F.map(M.l, M.b), p2 = F.map(F.VW - M.r, F.VH - M.t), x = Math.min(p1.x, p2.x), y = Math.min(p1.y, p2.y), w = Math.abs(p2.x - p1.x), h = Math.abs(p2.y - p1.y);
+    page.setCropBox(x, y, w, h); page.setMediaBox(x, y, w, h);
+    for (const nm of ['TrimBox', 'BleedBox', 'ArtBox']) page.node.delete(PDFLib.PDFName.of(nm));
+    if (!each) n++;
+  }
+  const out = await doc.save(); download(out, baseName(s.name) + '-cropped.pdf');
+  $('#crRes').textContent = `Done ✓ ${each ? idx.length - blank : n} page${(each ? idx.length - blank : n) === 1 ? '' : 's'} cropped` + (blank ? ` · ${blank} blank page${blank > 1 ? 's' : ''} left as they were` : ''); toast('Cropped.');
+}
+
+/* <<<crop */
 
 /* ================= FORMS ================= */
 let formDoc = null;
