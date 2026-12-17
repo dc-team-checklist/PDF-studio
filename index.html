@@ -304,12 +304,13 @@ table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
 /* <<<css-mkform */
 /* >>>css-crop */.cr-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cr-sep{width:1px;height:20px;background:var(--border);margin:0 4px}
 .cr-wrap{display:flex;gap:14px;align-items:flex-start;margin-top:8px}.cr-side{width:260px;flex:none;display:flex;flex-direction:column;gap:8px}.cr-mm{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
-.cr-stage{position:relative;overflow:hidden;line-height:0;flex:none;border:1px solid var(--border);background:#888;touch-action:none;cursor:crosshair}.cr-stage canvas{display:block}
+.cr-stage{position:relative;overflow:hidden;line-height:0;flex:none;border:1px solid var(--border);background:#6b7280;touch-action:none;cursor:crosshair;padding:14px}.cr-inner{position:relative;line-height:0}.cr-stage canvas{display:block}
 .cr-box{position:absolute;box-sizing:border-box;border:2px solid #e8590c;box-shadow:0 0 0 9999px rgba(0,0,0,.5);cursor:move}
 .cr-box b{position:absolute;width:12px;height:12px;background:#fff;border:2px solid #e8590c;box-sizing:border-box;margin:-6px 0 0 -6px}
 .cr-box b[data-h=nw]{left:0;top:0;cursor:nwse-resize}.cr-box b[data-h=n]{left:50%;top:0;cursor:ns-resize}.cr-box b[data-h=ne]{left:100%;top:0;cursor:nesw-resize}.cr-box b[data-h=e]{left:100%;top:50%;cursor:ew-resize}
 .cr-box b[data-h=se]{left:100%;top:100%;cursor:nwse-resize}.cr-box b[data-h=s]{left:50%;top:100%;cursor:ns-resize}.cr-box b[data-h=sw]{left:0;top:100%;cursor:nesw-resize}.cr-box b[data-h=w]{left:0;top:50%;cursor:ew-resize}
 @media(max-width:800px){.cr-wrap{flex-direction:column}.cr-side{width:100%}.cr-stage{max-width:100%}}
+.cr-lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(232,89,12,.92);color:#fff;font:600 12px/1.2 system-ui;padding:3px 7px;border-radius:10px;pointer-events:none;white-space:nowrap}.cr-box{outline:1px dashed #fff}.cr-pv{display:flex;flex-direction:column;gap:4px}.cr-pv label{font-size:12px;color:var(--muted)}#crPv{max-width:100%;border:1px solid var(--border);background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 /* <<<css-crop */
 </style>
 </head>
@@ -920,8 +921,9 @@ table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
       <button class="btn sm" id="crAuto">✨ Auto-detect this page</button><button class="btn sm" id="crAutoAll">✨ Auto-detect all pages (one common box)</button><button class="btn sm" id="crReset">↺ Reset</button>
     </div>
     <div class="cr-wrap">
-      <div class="cr-stage" id="crStage"><canvas id="crCanvas"></canvas><div class="cr-box" id="crBox"><b data-h="nw"></b><b data-h="n"></b><b data-h="ne"></b><b data-h="e"></b><b data-h="se"></b><b data-h="s"></b><b data-h="sw"></b><b data-h="w"></b></div></div>
+      <div class="cr-stage" id="crStage"><div class="cr-inner" id="crInner"><canvas id="crCanvas"></canvas><div class="cr-box" id="crBox"><span class="cr-lab" id="crLab"></span><b data-h="nw"></b><b data-h="n"></b><b data-h="ne"></b><b data-h="e"></b><b data-h="se"></b><b data-h="s"></b><b data-h="sw"></b><b data-h="w"></b></div></div></div>
       <div class="cr-side">
+        <div class="cr-pv"><label>Preview of the part you keep</label><canvas id="crPv"></canvas></div>
         <div class="field"><label>Crop mode</label><select id="crMode"><option value="same" selected>Same margins on every page</option><option value="each">Trim each page to its own content</option></select></div>
         <div class="row cr-mm" id="crMm">
           <div class="field"><label>Top (mm)</label><input type="number" id="crT" value="0" min="0" step="0.5"></div>
@@ -5198,16 +5200,20 @@ function crSyncInputs() { $('#crT').value = crMm(CR.M.t); $('#crB').value = crMm
 function crClamp() { const M = CR.M; for (const q of 'ltrb') M[q] = Math.max(0, M[q]); if (M.l + M.r > CR.vw - 20) { const e = (M.l + M.r - (CR.vw - 20)) / 2; M.l = Math.max(0, M.l - e); M.r = Math.max(0, M.r - e); } if (M.t + M.b > CR.vh - 20) { const e = (M.t + M.b - (CR.vh - 20)) / 2; M.t = Math.max(0, M.t - e); M.b = Math.max(0, M.b - e); } }
 function crDraw() {
   crClamp(); const b = $('#crBox'), k = CR.k, M = CR.M; b.style.left = M.l * k + 'px'; b.style.top = M.t * k + 'px'; b.style.width = (CR.vw - M.l - M.r) * k + 'px'; b.style.height = (CR.vh - M.t - M.b) * k + 'px';
-  b.style.display = $('#crMode').value === 'each' ? 'none' : ''; if (document.activeElement.tagName !== 'INPUT') crSyncInputs();
+  b.style.display = $('#crMode').value === 'each' ? 'none' : ''; const bw = CR.vw - M.l - M.r, bh = CR.vh - M.t - M.b; $('#crLab').textContent = `${Math.round(bw / MM)} × ${Math.round(bh / MM)} mm`; crPreview(); if (document.activeElement.tagName !== 'INPUT') crSyncInputs();
+}
+function crPreview() {
+  const src = $('#crCanvas'), pv = $('#crPv'), M = CR.M, k = CR.k, sw = (CR.vw - M.l - M.r) * k, sh = (CR.vh - M.t - M.b) * k; if (!src.width || sw < 4 || sh < 4) return;
+  const w = 240, h = Math.max(20, Math.round(w * sh / sw)); if (pv.width !== w || pv.height !== h) { pv.width = w; pv.height = h; } const g = pv.getContext('2d'); g.drawImage(src, M.l * k, M.t * k, sw, sh, 0, 0, w, h);
 }
 async function crShow() {
   const s = need('crop'); $('#crPg').textContent = `Page ${CR.page + 1} / ${s.pages}`;
   const page = await s.pdf.getPage(CR.page + 1), vp = page.getViewport({ scale: 1, rotation: page.rotate }); page.cleanup();
   CR.vw = vp.width; CR.vh = vp.height; const avail = Math.max(280, Math.min(640, $('#crCard').clientWidth - 300)); CR.k = Math.min(1.6, avail / vp.width, 620 / vp.height) || 1;
-  await renderPageToCanvas(s.pdf, CR.page + 1, CR.k, $('#crCanvas')); crDraw();
+  await renderPageToCanvas(s.pdf, CR.page + 1, CR.k, $('#crCanvas')); if (!CR.touched && CR.M.l + CR.M.r + CR.M.t + CR.M.b < 1) { const mx = CR.vw * 0.08, my = CR.vh * 0.08; CR.M = { l: mx, r: mx, t: my, b: my }; } crDraw();
 }
 (function crBind() {
-  const stage = $('#crStage'); let drag = null; const pt = e => { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / CR.k, y: (e.clientY - r.top) / CR.k }; };
+  const stage = $('#crStage'); let drag = null; const pt = e => { const r = $('#crInner').getBoundingClientRect(); return { x: (e.clientX - r.left) / CR.k, y: (e.clientY - r.top) / CR.k }; };
   stage.addEventListener('pointerdown', e => {
     if ($('#crMode').value === 'each') return; const p = pt(e), h = e.target.dataset && e.target.dataset.h; stage.setPointerCapture(e.pointerId);
     if (h) drag = { mode: h, p, M: { ...CR.M } }; else if (e.target.id === 'crBox' && CR.M.l + CR.M.r + CR.M.t + CR.M.b > 2) drag = { mode: 'move', p, M: { ...CR.M } }; else { drag = { mode: 'new', p, M: { ...CR.M } }; }
@@ -5220,15 +5226,15 @@ async function crShow() {
     else { if (m.includes('w')) M.l = Math.max(0, Math.min(CR.vw - o.r - 20, o.l + dx)); if (m.includes('e')) M.r = Math.max(0, Math.min(CR.vw - o.l - 20, o.r - dx)); if (m.includes('n')) M.t = Math.max(0, Math.min(CR.vh - o.b - 20, o.t + dy)); if (m.includes('s')) M.b = Math.max(0, Math.min(CR.vh - o.t - 20, o.b - dy)); }
     crDraw();
   });
-  const end = () => { drag = null; crSyncInputs(); }; stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
-  for (const [id, q] of [['crT', 't'], ['crB', 'b'], ['crL', 'l'], ['crR', 'r']]) $('#' + id).oninput = () => { CR.M[q] = Math.max(0, (+$('#' + id).value || 0) * MM); crDraw(); };
+  const end = () => { if (drag) CR.touched = true; drag = null; crSyncInputs(); }; stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  for (const [id, q] of [['crT', 't'], ['crB', 'b'], ['crL', 'l'], ['crR', 'r']]) $('#' + id).oninput = () => { CR.touched = true; CR.M[q] = Math.max(0, (+$('#' + id).value || 0) * MM); crDraw(); };
   $('#crMode').onchange = () => { const each = $('#crMode').value === 'each'; $('#crPadF').style.display = each ? '' : 'none'; $('#crMm').style.display = each ? 'none' : ''; $('#crAutoAll').style.display = each ? 'none' : ''; $('#crAuto').style.display = each ? 'none' : ''; $('#crReset').style.display = each ? 'none' : '';
-    $('#crHint').textContent = each ? 'Each page is cut down to its own text and pictures, leaving the space you set around them. Blank pages are left alone. Pages will end up with different sizes.' : 'Drag inside the box to move it, drag the handles to resize, or drag on the page to draw a new box. The margins are applied to every page you choose.'; crDraw(); };
+    $('#crHint').textContent = each ? 'Each page is cut down to its own text and pictures, leaving the space you set around them. Blank pages are left alone. Pages will end up with different sizes.' : 'Drag on the page to draw the part you want to keep (the dark area is cut away), drag the orange box to move it, or pull its handles to resize. The margins are applied to every page you choose.'; crDraw(); };
   $('#crPrev').onclick = () => { if (CR.page > 0) { CR.page--; guarded(crShow, 'Loading page…'); } };
   $('#crNext').onclick = () => { if (CR.page < need('crop').pages - 1) { CR.page++; guarded(crShow, 'Loading page…'); } };
-  $('#crReset').onclick = () => { CR.M = { l: 0, t: 0, r: 0, b: 0 }; crDraw(); $('#crRes').textContent = ''; };
+  $('#crReset').onclick = () => { CR.touched = true; CR.M = { l: 0, t: 0, r: 0, b: 0 }; crDraw(); $('#crRes').textContent = ''; };
   const pad = () => (+$('#crPad').value || 0) * MM;
-  $('#crAuto').onclick = () => guarded(async () => { const c = await crContent(need('crop').pdf, CR.page + 1); if (!c) throw new Error('This page looks blank.'); const p = 4 * MM; CR.M = { l: Math.max(0, c.l - p), t: Math.max(0, c.t - p), r: Math.max(0, c.r - p), b: Math.max(0, c.b - p) }; crDraw(); }, 'Finding content…');
+  $('#crAuto').onclick = () => guarded(async () => { CR.touched = true; const c = await crContent(need('crop').pdf, CR.page + 1); if (!c) throw new Error('This page looks blank.'); const p = 4 * MM; CR.M = { l: Math.max(0, c.l - p), t: Math.max(0, c.t - p), r: Math.max(0, c.r - p), b: Math.max(0, c.b - p) }; crDraw(); }, 'Finding content…');
   $('#crAutoAll').onclick = () => guarded(async () => {
     const s = need('crop'), idx = parseRange($('#crRange').value, s.pages); let M = null, n = 0;
     for (const i of idx) { $('#busyText').textContent = `Finding content… page ${++n} of ${idx.length}`; await tick(); const c = await crContent(s.pdf, i + 1); if (!c) continue; const q = { l: c.l, t: c.t, r: c.r, b: c.b }; M = M ? { l: Math.min(M.l, q.l), t: Math.min(M.t, q.t), r: Math.min(M.r, q.r), b: Math.min(M.b, q.b) } : q; }
@@ -5237,7 +5243,7 @@ async function crShow() {
   }, 'Finding content…');
   $('#crGo').onclick = () => guarded(goCrop, 'Cropping…'); void pad;
 })();
-initSingle('crop', async s => { CR.page = 0; CR.M = { l: 0, t: 0, r: 0, b: 0 }; $('#crCard').style.display = ''; $('#crRes').textContent = ''; await crShow(); });
+initSingle('crop', async s => { CR.page = 0; CR.touched = false; CR.M = { l: 0, t: 0, r: 0, b: 0 }; $('#crCard').style.display = ''; $('#crRes').textContent = ''; await crShow(); });
 async function goCrop() {
   const s = need('crop'), doc = await openPdfLib(s.bytes), pages = doc.getPages(), idx = parseRange($('#crRange').value, pages.length), each = $('#crMode').value === 'each'; let n = 0, blank = 0, M0 = { ...CR.M };
   if (!each && !(M0.l + M0.r + M0.t + M0.b > 0.5)) throw new Error('Nothing to crop yet. Drag a box on the page or press Auto-detect.');
