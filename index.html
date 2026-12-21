@@ -3323,6 +3323,41 @@ function getOcr() {
 }
 /* Image clean-up before OCR: adaptive black/white (fixes shadows & uneven light),
    auto-straighten (deskew), and erase table gridlines (they badly confuse OCR). */
+/* white (light) text on dark or coloured cells: find big dark blocks and mark the enclosed light pixels as ink (1 = cell fill, 2 = light text) */
+function lightOnDark(lum, W, H) {
+  const mask = new Uint8Array(W * H); let any = 0; for (let i = 0; i < W * H; i++) if (lum[i] < 150) { mask[i] = 1; any++; }
+  if (any < 800) return null;
+  // erode: only solid blocks survive (text strokes and gridlines are too thin)
+  const r = Math.max(3, Math.round(Math.max(W, H) / 420)), I = new Int32Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += mask[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + row; } }
+  const er = new Uint8Array(W * H), full = (2 * r + 1) * (2 * r + 1);
+  for (let y = r; y < H - r; y++) for (let x = r; x < W - r; x++) { if (!mask[y * W + x]) continue; const c = I[(y + r + 1) * (W + 1) + x + r + 1] - I[(y - r) * (W + 1) + x + r + 1] - I[(y + r + 1) * (W + 1) + x - r] + I[(y - r) * (W + 1) + x - r]; if (c === full) er[y * W + x] = 1; }
+  const lab = new Uint8Array(W * H), stack = new Int32Array(W * H), mark = new Uint8Array(W * H), fl = new Uint8Array(W * H); let found = 0;
+  for (let s0 = 0; s0 < W * H; s0++) {
+    if (!er[s0] || lab[s0]) continue; let sp = 0, n = 0, x0 = W, x1 = 0, y0 = H, y1 = 0; const list = []; stack[sp++] = s0; lab[s0] = 1;
+    while (sp) { const i = stack[--sp]; list.push(i); n++; const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x > 0 && er[i - 1] && !lab[i - 1]) { lab[i - 1] = 1; stack[sp++] = i - 1; } if (x < W - 1 && er[i + 1] && !lab[i + 1]) { lab[i + 1] = 1; stack[sp++] = i + 1; }
+      if (y > 0 && er[i - W] && !lab[i - W]) { lab[i - W] = 1; stack[sp++] = i - W; } if (y < H - 1 && er[i + W] && !lab[i + W]) { lab[i + W] = 1; stack[sp++] = i + W; } }
+    x0 = Math.max(0, x0 - r - 1); y0 = Math.max(0, y0 - r - 1); x1 = Math.min(W - 1, x1 + r + 1); y1 = Math.min(H - 1, y1 + r + 1);
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1; if (n < Math.max(900, W * H * 0.0006) || bw < 40 || bh < 14 || bw * bh > 0.7 * W * H) continue;
+    // light pixels inside the block that cannot be reached from its outside are the text
+    const reach = new Uint8Array(bw * bh); let sq = 0; const st2 = new Int32Array(bw * bh);
+    const push = (lx, ly) => { const k = ly * bw + lx; if (!reach[k] && !mask[(ly + y0) * W + lx + x0]) { reach[k] = 1; st2[sq++] = k; } };
+    for (let lx = 0; lx < bw; lx++) { push(lx, 0); push(lx, bh - 1); } for (let ly = 0; ly < bh; ly++) { push(0, ly); push(bw - 1, ly); }
+    while (sq) { const k = st2[--sq], lx = k % bw, ly = (k / bw) | 0; if (lx > 0) push(lx - 1, ly); if (lx < bw - 1) push(lx + 1, ly); if (ly > 0) push(lx, ly - 1); if (ly < bh - 1) push(lx, ly + 1); }
+    let holes = 0; for (let ly = 0; ly < bh; ly++) for (let lx = 0; lx < bw; lx++) { const k = ly * bw + lx; if (!reach[k] && !mask[(ly + y0) * W + lx + x0]) holes++; }
+    if (holes < 0.01 * bw * bh || holes > 0.5 * bw * bh) continue; found++;
+    for (let ly = 0; ly < bh; ly++) for (let lx = 0; lx < bw; lx++) { const k = ly * bw + lx, i = (ly + y0) * W + lx + x0; if (mask[i] || !reach[k]) mark[i] = 1; }
+  }
+  if (!found) return null;
+  // local fill level (navy and cyan cells differ): mean luminance of the solid (eroded) pixels around each pixel
+  const R = 15, S = new Float64Array((W + 1) * (H + 1)), N = new Int32Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) { let sr = 0, nr = 0; for (let x = 0; x < W; x++) { if (er[y * W + x] && mark[y * W + x]) { sr += lum[y * W + x]; nr++; } S[(y + 1) * (W + 1) + x + 1] = S[y * (W + 1) + x + 1] + sr; N[(y + 1) * (W + 1) + x + 1] = N[y * (W + 1) + x + 1] + nr; } }
+  for (let y = 0; y < H; y++) { const ya = Math.max(0, y - R), yb = Math.min(H, y + R + 1); for (let x = 0; x < W; x++) { if (!mark[y * W + x]) continue; const xa = Math.max(0, x - R), xb = Math.min(W, x + R + 1);
+    const n = N[yb * (W + 1) + xb] - N[ya * (W + 1) + xb] - N[yb * (W + 1) + xa] + N[ya * (W + 1) + xa]; const sm = S[yb * (W + 1) + xb] - S[ya * (W + 1) + xb] - S[yb * (W + 1) + xa] + S[ya * (W + 1) + xa];
+    fl[y * W + x] = n > 20 ? Math.round(sm / n) : 90; } }
+  return { mark, fl };
+}
 function binarize(c) {
   const W = c.width, H = c.height, g = c.getContext('2d'); const img = g.getImageData(0, 0, W, H), p = img.data;
   const lum = new Float32Array(W * H); for (let i = 0, k = 0; i < W * H; i++, k += 4) lum[i] = p[k] * .299 + p[k + 1] * .587 + p[k + 2] * .114;
@@ -3335,6 +3370,7 @@ function binarize(c) {
     const mean = (I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
     const v = lum[y * W + x]; bin[y * W + x] = v < mean - 12 && v < 200 ? 1 : 0;
     norm[y * W + x] = Math.max(0, Math.min(255, 255 - (Math.max(mean, 60) - v) * 255 / Math.max(mean, 60) * 1.6)); } }
+  const inv = lightOnDark(lum, W, H); if (inv) for (let i = 0; i < W * H; i++) { if (inv.mark[i]) { const f = inv.fl[i], d = Math.max(0, Math.min(1, (lum[i] - f) / Math.max(40, 255 - f))); norm[i] = 255 - d * 255; bin[i] = d > 0.45 ? 1 : 0; } }
   bin.norm = norm; return bin;
 }
 function preprocess(c, opts = {}) {
@@ -3405,6 +3441,7 @@ function unrotatePoint(r, x, y, W, H) { return r === 90 ? [y, H - x] : r === 180
 async function quickOcrScore(c) { // how much confident text can be read — used to tell which way up a page is
   const w = await getOcr(), s = Math.min(1, 1700 / Math.max(c.width, c.height)), t = el('canvas', { width: Math.round(c.width * s), height: Math.round(c.height * s) });
   const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, t.width, t.height);
+  { const bn = binarize(t), id = g.createImageData(t.width, t.height); for (let i = 0; i < bn.norm.length; i++) { const v = bn.norm[i]; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; } g.putImageData(id, 0, 0); } // shading-corrected grey, so coloured cells do not hide the text
   const { data } = await w.recognize(t, {}, { blocks: true, text: false, hocr: false, tsv: false }); t.width = t.height = 0;
   let sc = 0; for (const x of data.words || []) { const a = x.text.replace(/[^A-Za-z]/g, '').length; if (a >= 3) sc += Math.max(0, x.confidence - 45) * Math.min(a, 8); } return sc;
 }
@@ -3415,8 +3452,8 @@ async function detectOrientation(c) { // 0 / 90 / 180 / 270 degrees clockwise ne
   let ink = 0; for (let i = 0; i < bin.length; i += 3) ink += bin[i]; if (ink < 150) return 0; // (almost) blank page
   const h = skewBest(bin, W, H, false)[1], v = skewBest(bin, W, H, true)[1], sideways = v > h * 1.3;
   const test = async r => quickOcrScore(r ? rotateCanvasCW(c, r) : c);
-  if (!sideways) { const s0 = await test(0); if (s0 >= 4000) return 0; const s180 = await test(180); return s180 > s0 * 2.5 + 200 ? 180 : 0; }
-  const a = await test(90), b = await test(270); if (Math.max(a, b) < 60) return 0; return a >= b ? 90 : 270;
+  if (!sideways) { const s0 = await test(0); if (s0 >= 40000) return 0; const s180 = await test(180); return s180 >= 3000 && s180 > s0 * 2.5 + 500 ? 180 : 0; }
+  const a = await test(90), b = await test(270); if (Math.max(a, b) < 3000 || Math.max(a, b) < 2.5 * Math.min(a, b) + 500) return 0; return a >= b ? 90 : 270;
 }
 const fixNumberTokens = t => t.replace(/\S+/g, w => { if (w.length < 2 || !/^[\d.,\-+%/:Ool|ISBZ]+$/.test(w) || (w.match(/\d/g) || []).length < 2) return w; return w.replace(/[Oo]/g, '0').replace(/[l|I]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2'); });
 /* reading order for two-column pages: left column first, then the right one (full-width lines such as headings and tables split the blocks) */
@@ -3481,6 +3518,39 @@ async function ocrPageSmart(c0, label, opts = {}) {
 }
 
 /* <<<ocr2 */
+/* lone single digits (row numbers like "1", "2" in a column) are skipped by the page-level pass: read each unclaimed digit-sized blob on its own */
+async function rescueLoneDigits(canvas, w, words) {
+  const W = canvas.width, H = canvas.height, d = canvas.getContext('2d').getImageData(0, 0, W, H).data, ink = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) ink[i] = d[i * 4] < 140 ? 1 : 0;
+  const hs = words.map(x => x.bbox.y1 - x.bbox.y0).sort((a, b) => a - b); if (hs.length < 3) return; const mh = hs[hs.length >> 1];
+  const seen = new Uint8Array(W * H), stack = new Int32Array(W * H), found = [];
+  for (let s0 = 0; s0 < W * H; s0++) {
+    if (!ink[s0] || seen[s0]) continue; let sp = 0, x0 = W, x1 = 0, y0 = H, y1 = 0, n = 0; stack[sp++] = s0; seen[s0] = 1;
+    while (sp) { const i = stack[--sp], x = i % W, y = (i / W) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const j = yy * W + xx; if (ink[j] && !seen[j]) { seen[j] = 1; stack[sp++] = j; } } }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (bh < mh * 0.55 || bh > mh * 1.6 || bw > bh * 1.1 || bw < bh * 0.25 || n < 30) continue;
+    if (words.some(wd => wd.bbox.x0 - 4 <= x1 && wd.bbox.x1 + 4 >= x0 && wd.bbox.y0 - 4 <= y1 && wd.bbox.y1 + 4 >= y0)) continue;
+    found.push([x0, y0, x1, y1]);
+  }
+  if (!found.length || found.length > 60) return;
+  const pad = Math.round(mh * 0.5);
+  await w.setParameters({ tessedit_pageseg_mode: '10', tessedit_char_whitelist: '0123456789' });
+  try {
+    for (const [x0, y0, x1, y1] of found) {
+      const cw = x1 - x0 + 1 + 2 * pad, ch = y1 - y0 + 1 + 2 * pad, t = el('canvas', { width: cw, height: ch }), g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.drawImage(canvas, x0, y0, x1 - x0 + 1, y1 - y0 + 1, pad, pad, x1 - x0 + 1, y1 - y0 + 1);
+      const { data } = await w.recognize(t, {}, { text: true }); t.width = t.height = 0; const txt = (data.text || '').replace(/\s+/g, '');
+      if (/^\d$/.test(txt) && data.confidence >= 60) words.push({ text: txt, confidence: data.confidence, bbox: { x0, y0, x1: x1 + 1, y1: y1 + 1 } });
+    }
+  } finally { await w.setParameters({ tessedit_pageseg_mode: '4', tessedit_char_whitelist: '' }); }
+}
+/* "10:00 - 18:00" is one cell: join two clock times that sit side by side on one line (the dash itself is dropped as noise) */
+function mergeTimeRanges(words) {
+  const T = /^\d{1,2}[:.]\d{2}$/; const sorted = words.filter(x => T.test(x.text.trim())).sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0), used = new Set();
+  for (const a of sorted) { if (used.has(a)) continue; const h = a.bbox.y1 - a.bbox.y0;
+    const b = sorted.find(x => x !== a && !used.has(x) && Math.abs(x.bbox.y0 - a.bbox.y0) < h * 0.5 && x.bbox.x0 >= a.bbox.x1 - 2 && x.bbox.x0 - a.bbox.x1 < h * 2.2); if (!b) continue;
+    used.add(a); used.add(b); a.text = a.text.trim() + ' - ' + b.text.trim(); a.bbox = { x0: a.bbox.x0, y0: Math.min(a.bbox.y0, b.bbox.y0), x1: b.bbox.x1, y1: Math.max(a.bbox.y1, b.bbox.y1) }; a.confidence = Math.min(a.confidence, b.confidence); words.splice(words.indexOf(b), 1); }
+}
 async function ocrCanvas(canvas, label, opts = {}) {
   if (opts.orient !== false && !opts.raw) { try { const r = await detectOrientation(canvas); if (r) { const t = rotateCanvasCW(canvas, r); canvas.width = t.width; canvas.height = t.height; canvas.getContext('2d').drawImage(t, 0, 0); t.width = t.height = 0; } } catch (e) { console.warn('orient', e); } }
   const seps = preprocess(canvas, opts);
@@ -3489,6 +3559,8 @@ async function ocrCanvas(canvas, label, opts = {}) {
   const { data } = await w.recognize(canvas, {}, { blocks: true, text: true, hocr: false, tsv: false });
   ocrProgress = null;
   const CW = canvas.width;
+  if (!opts.raw) { try { await rescueLoneDigits(canvas, w, data.words || []); } catch (e) { } }
+  if (!opts.raw && data.words) mergeTimeRanges(data.words);
   return (data.words || []).filter(x => !((x.bbox.x0 <= 2 || x.bbox.x1 >= CW - 3) && x.text.trim().length <= 2)).map(x => ({ ...x, text: fixNumberTokens(x.text.replace(/^[|\[\]{}¦]+|[|\[\]{}¦]+$/g, '').trim()) }))
     .filter(x => x.text && !/^[|!_\-—=~'".,:;]+$/.test(x.text) && (x.confidence > 35 || /[A-Za-z0-9]{2}/.test(x.text)))
     .map(x => opts.raw ? x : ({ text: x.text, x0: x.bbox.x0, x1: x.bbox.x1, y0: x.bbox.y0, y1: x.bbox.y1, h: x.bbox.y1 - x.bbox.y0 }))
