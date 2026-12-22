@@ -360,6 +360,7 @@ table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
     <button class="btn sm" id="vPrev" title="Previous page">◀</button>
     <input type="number" id="vPage" min="1" value="1"> <span class="muted" id="vTotal">/ 0</span>
     <button class="btn sm" id="vNext" title="Next page">▶</button>
+    <button class="btn sm" id="vRotL" title="Rotate the current page left (90°)">⟲</button><button class="btn sm" id="vRotR" title="Rotate the current page right (90°)">⟳</button><select id="vRotScope" title="Which pages the rotate buttons turn"><option value="one">This page</option><option value="all">All pages</option></select>
     <span class="sep"></span>
     <button class="btn sm" id="vZoomOut" title="Zoom out">−</button>
     <select id="vZoom"><option value="fitw">Fit width</option><option value="fitp">Fit page</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.25" selected>125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select>
@@ -2741,6 +2742,22 @@ window.addEventListener('resize', () => { if (V.pdf && ['fitw', 'fitp'].includes
 /* reading views */
 function loadViewPrefs() { try { const p = JSON.parse(localStorage.getItem('pdfstudio.view') || '{}'); V.two = !!p.two; $('#vPages').classList.toggle('darkread', !!p.dark); } catch (e) { } $('#vTwo').classList.toggle('on', V.two); $('#vDark').classList.toggle('on', $('#vPages').classList.contains('darkread')); }
 function saveViewPrefs() { try { localStorage.setItem('pdfstudio.view', JSON.stringify({ two: V.two, dark: $('#vPages').classList.contains('darkread') })); } catch (e) { } }
+/* ---------- rotate pages straight from the viewer ---------- */
+async function vRotate(by) {
+  if (!V.pdf) return toast('Open a PDF first.', true); finishEdit();
+  const n = V.vps.length, all = $('#vRotScope').value === 'all', idx = all ? [...Array(n).keys()] : [currentPage()];
+  const busy1 = idx.filter(i => V.annots[i] && V.annots[i].length);
+  if (busy1.length) return toast(`Page ${busy1[0] + 1} has edits that are not saved yet. Save (Ctrl+S) or undo them first, then rotate.`, true, 6000);
+  await guarded(async () => {
+    const doc = await openPdfLib(V.bytes), pages = doc.getPages();
+    for (const i of idx) { const p = pages[i]; p.setRotation(PDFLib.degrees((((p.getRotation().angle + by) % 360) + 360) % 360)); }
+    const bytes = await doc.save(), st = $('#vPages').scrollTop, cur = currentPage(), old = V.pdf, pdf = await openPdfJs(bytes, V.name), vps = [];
+    for (let i = 1; i <= pdf.numPages; i++) vps.push((await pdf.getPage(i)).getViewport({ scale: 1 }));
+    Object.assign(V, { pdf, bytes, vps, segs: [], textIdx: null, sel: null }); try { old.destroy(); } catch (e) { }
+    prCache = null; afterDocLoaded(st); if (!all) gotoPage(cur); markDirty();
+  }, 'Rotating…');
+}
+$('#vRotL').onclick = () => vRotate(-90); $('#vRotR').onclick = () => vRotate(90);
 $('#vTwo').onclick = () => { V.two = !V.two; $('#vTwo').classList.toggle('on', V.two); saveViewPrefs(); if (V.pdf) { const c = currentPage(); buildPages(); applyZoom(V.zoomMode); gotoPage(c); } };
 $('#vDark').onclick = () => { const on = $('#vPages').classList.toggle('darkread'); $('#vDark').classList.toggle('on', on); saveViewPrefs(); };
 loadViewPrefs();
