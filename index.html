@@ -312,6 +312,14 @@ table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
 @media(max-width:800px){.cr-wrap{flex-direction:column}.cr-side{width:100%}.cr-stage{max-width:100%}}
 .cr-lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(232,89,12,.92);color:#fff;font:600 12px/1.2 system-ui;padding:3px 7px;border-radius:10px;pointer-events:none;white-space:nowrap}.cr-box{outline:1px dashed #fff}.cr-pv{display:flex;flex-direction:column;gap:4px}.cr-pv label{font-size:12px;color:var(--muted)}#crPv{max-width:100%;border:1px solid var(--border);background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 /* <<<css-crop */
+/* >>>css-rotate */.rt-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.rt-sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+.rt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0;max-height:520px;overflow:auto;padding:4px}
+.rt-cell{position:relative;border:2px solid var(--border);border-radius:8px;padding:6px;cursor:pointer;background:var(--card,#fff);user-select:none}
+.rt-cell.sel{border-color:#e8590c;box-shadow:0 0 0 2px rgba(232,89,12,.25)}
+.rt-th{height:170px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#e5e7eb;border-radius:4px}
+.rt-th canvas{box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .25s;max-width:none}
+.rt-cap{display:flex;justify-content:space-between;font-size:12px;margin-top:4px}.rt-cap b{color:#e8590c}
+/* <<<css-rotate */
 </style>
 </head>
 <body>
@@ -798,6 +806,39 @@ table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
 
 
 <!-- <<<mkform -->
+<!-- >>>rotate -->
+<section class="tool" id="t-rotate">
+  <h1>Rotate pages</h1>
+  <p class="sub">Turn pages left, right, upside-down or by any angle you type. Click the pages you want to turn, press a button, and watch the pages turn. Straight turns (90°, 180°, 270°) keep everything in the file as it is; other angles tilt the page contents.</p>
+  <div class="drop" data-drop="rotate"><div class="big">⟳</div><b>Drop a PDF here</b><p>or click to browse</p></div>
+  <div class="fileslot"></div>
+  <div class="card" id="rtCard" style="display:none">
+    <div class="rt-bar">
+      <b>Pages:</b>
+      <button class="btn sm" id="rtAll">All</button><button class="btn sm" id="rtNone">None</button><button class="btn sm" id="rtOdd">Odd</button><button class="btn sm" id="rtEven">Even</button>
+      <input type="text" id="rtRange" placeholder="e.g. 1-3, 5" style="width:110px"><button class="btn sm" id="rtPick">Select</button>
+      <span class="muted" id="rtCount"></span>
+    </div>
+    <div class="rt-bar">
+      <b>Turn the selected pages:</b>
+      <button class="btn sm" id="rtL90">⟲ 90° left</button><button class="btn sm" id="rtR90">⟳ 90° right</button><button class="btn sm" id="rtR180">⟳ 180°</button>
+      <span class="rt-sep"></span>
+      <span>Any angle</span><input type="number" id="rtAng" value="15" step="0.1" style="width:80px"><span>°</span>
+      <button class="btn sm" id="rtAngL">⟲ left</button><button class="btn sm" id="rtAngR">⟳ right</button>
+      <span class="rt-sep"></span>
+      <button class="btn sm" id="rtReset">↺ Undo turns on selected</button>
+    </div>
+    <div class="rt-grid" id="rtGrid"></div>
+    <div class="row">
+      <div class="field"><label>When a page is tilted (not a straight turn)</label><select id="rtFit"><option value="grow" selected>Make the page bigger so nothing is cut off</option><option value="keep">Keep the page size (corners may be cut off)</option></select></div>
+      <div class="field"><label>Empty corners</label><select id="rtBg"><option value="white" selected>White</option><option value="none">Leave empty</option></select></div>
+    </div>
+    <div class="actions"><button class="btn primary" id="rtGo">⟳ Apply and download</button><span class="result" id="rtRes"></span></div>
+    <p class="hint">Tilting by a non-straight angle redraws that page, so its form fields, links and comments are not carried over. Pages you only turn by 90°, 180° or 270° keep everything. Text stays selectable and sharp in both cases.</p>
+  </div>
+</section>
+
+<!-- <<<rotate -->
 <!-- EXTRACT IMAGES -->
 <section class="tool" id="t-extract">
   <h1>Extract images</h1>
@@ -1277,6 +1318,7 @@ const TOOLS = [
   ['home', '🏠', 'Home', '', ''],
   ['view', '👁', 'View & Edit', 'Read, annotate, add text, highlight, draw, white-out, images, sign', 'Edit'],
   ['organize', '🗂', 'Organize pages', 'Reorder, rotate, delete, duplicate, insert pages', 'Edit'],
+  ['rotate', '⟳', 'Rotate pages', 'Turn pages left, right, upside-down or by any angle', 'Edit'],
   ['forms', '📝', 'Fill forms', 'Fill interactive form fields and flatten', 'Edit'],
   ['mkform', '🧾', 'Make fillable form', 'Turn blanks in a plain PDF into fillable fields', 'Edit'],
   ['print', '🖨', 'Print', 'Page ranges, paper size, scaling, pages per sheet, B&W, preview', 'Edit'],
@@ -5053,6 +5095,66 @@ initSingle('mkform', async s => {
 mfBind();
 
 /* <<<mkform */
+/* >>>rotate */
+/* ================= ROTATE PAGES (any angle) ================= */
+const RT = { ang: [], sel: new Set(), dim: [] };
+const rtNorm = a => { a = Math.round(a * 100) / 100 % 360; return a < 0 ? a + 360 : a; };
+function rtApplyStyle(i) {
+  const cell = $('#rtGrid').children[i]; if (!cell) return; const cv = cell.querySelector('canvas'); if (!cv) return;
+  const a = RT.ang[i], r = a * Math.PI / 180, w = cv.width, h = cv.height, bw = Math.abs(w * Math.cos(r)) + Math.abs(h * Math.sin(r)), bh = Math.abs(w * Math.sin(r)) + Math.abs(h * Math.cos(r));
+  const s = Math.min(1, 158 / bw, 158 / bh); cv.style.transform = `rotate(${a}deg) scale(${s})`;
+  cell.classList.toggle('sel', RT.sel.has(i)); cell.querySelector('.rt-cap b').textContent = a ? (a % 1 ? a.toFixed(1) : a) + '°' : '';
+}
+function rtCount() { $('#rtCount').textContent = `${RT.sel.size} of ${RT.ang.length} selected`; }
+function rtTurn(by) {
+  if (!RT.sel.size) { toast('Click the pages you want to turn first.', true); return; }
+  for (const i of RT.sel) { RT.ang[i] = rtNorm(RT.ang[i] + by); rtApplyStyle(i); }
+}
+async function rtBuild(s) {
+  RT.ang = new Array(s.pages).fill(0); RT.sel = new Set([...Array(s.pages).keys()]); const g = $('#rtGrid'); g.innerHTML = '';
+  for (let i = 0; i < s.pages; i++) {
+    const cell = el('div', { class: 'rt-cell sel', onclick: () => { RT.sel.has(i) ? RT.sel.delete(i) : RT.sel.add(i); rtApplyStyle(i); rtCount(); } }, el('div', { class: 'rt-th' }), el('div', { class: 'rt-cap' }, el('span', {}, 'Page ' + (i + 1)), el('b', {}, '')));
+    g.append(cell);
+  }
+  rtCount();
+  for (let i = 0; i < s.pages; i++) {
+    if (S.rotate !== s) return; const page = await s.pdf.getPage(i + 1), vp = page.getViewport({ scale: 1, rotation: page.rotate }); page.cleanup();
+    const cv = await renderPageToCanvas(s.pdf, i + 1, Math.min(1.2, 150 / Math.max(vp.width, vp.height))); g.children[i].querySelector('.rt-th').append(cv); rtApplyStyle(i); if (i % 4 === 3) await tick();
+  }
+}
+async function goRotate() {
+  const s = need('rotate'), doc = await openPdfLib(s.bytes), pages = doc.getPages(), grow = $('#rtFit').value === 'grow', white = $('#rtBg').value === 'white'; let straight = 0, tilted = 0;
+  for (let i = 0; i < pages.length; i++) {
+    const a = rtNorm(RT.ang[i] || 0); if (!a) continue; const page = pages[i];
+    if (Math.abs(a / 90 - Math.round(a / 90)) < 1e-6) { page.setRotation(PDFLib.degrees((((page.getRotation().angle + Math.round(a)) % 360) + 360) % 360)); straight++; continue; }
+    $('#busyText').textContent = `Tilting page ${i + 1}…`; await tick();
+    const box = page.getCropBox(), W = box.width, H = box.height, r = ((page.getRotation().angle % 360) + 360) % 360, VW = r % 180 ? H : W, VH = r % 180 ? W : H;
+    const t = a * Math.PI / 180, c = Math.abs(Math.cos(t)), sn = Math.abs(Math.sin(t)), NW = grow ? VW * c + VH * sn : VW, NH = grow ? VW * sn + VH * c : VH;
+    const emb = await doc.embedPage(page, { left: box.x, bottom: box.y, right: box.x + W, top: box.y + H }), np = doc.insertPage(i, [NW, NH]);
+    if (white) np.drawRectangle({ x: 0, y: 0, width: NW, height: NH, color: PDFLib.rgb(1, 1, 1) });
+    const th = -(r + a) * Math.PI / 180, cx = W / 2, cy = H / 2, ox = cx * Math.cos(th) - cy * Math.sin(th), oy = cx * Math.sin(th) + cy * Math.cos(th);
+    np.drawPage(emb, { x: NW / 2 - ox, y: NH / 2 - oy, rotate: PDFLib.radians(th) });
+    doc.removePage(i + 1); tilted++;
+  }
+  if (!straight && !tilted) throw new Error('No pages have been turned yet. Select pages and press one of the turn buttons.');
+  const out = await doc.save(); download(out, baseName(s.name) + '-rotated.pdf');
+  $('#rtRes').textContent = `Done ✓ ${straight + tilted} page${straight + tilted === 1 ? '' : 's'} turned` + (tilted ? ` (${tilted} tilted)` : '');
+}
+(function rtBind() {
+  $('#rtAll').onclick = () => { RT.sel = new Set(RT.ang.keys()); RT.ang.forEach((_, i) => rtApplyStyle(i)); rtCount(); };
+  $('#rtNone').onclick = () => { RT.sel.clear(); RT.ang.forEach((_, i) => rtApplyStyle(i)); rtCount(); };
+  $('#rtOdd').onclick = () => { RT.sel = new Set(RT.ang.map((_, i) => i).filter(i => i % 2 === 0)); RT.ang.forEach((_, i) => rtApplyStyle(i)); rtCount(); };
+  $('#rtEven').onclick = () => { RT.sel = new Set(RT.ang.map((_, i) => i).filter(i => i % 2 === 1)); RT.ang.forEach((_, i) => rtApplyStyle(i)); rtCount(); };
+  $('#rtPick').onclick = () => { try { RT.sel = new Set(parseRange($('#rtRange').value, RT.ang.length)); } catch (e) { toast('Type pages like 1-3, 5', true); return; } RT.ang.forEach((_, i) => rtApplyStyle(i)); rtCount(); };
+  $('#rtL90').onclick = () => rtTurn(-90); $('#rtR90').onclick = () => rtTurn(90); $('#rtR180').onclick = () => rtTurn(180);
+  const ang = () => { const v = parseFloat($('#rtAng').value); if (!isFinite(v) || v === 0) { toast('Type an angle in degrees, for example 15.', true); return 0; } return v; };
+  $('#rtAngR').onclick = () => { const v = ang(); if (v) rtTurn(v); }; $('#rtAngL').onclick = () => { const v = ang(); if (v) rtTurn(-v); };
+  $('#rtReset').onclick = () => { for (const i of RT.sel) { RT.ang[i] = 0; rtApplyStyle(i); } };
+  $('#rtGo').onclick = () => guarded(goRotate, 'Rotating…');
+  initSingle('rotate', async s => { $('#rtCard').style.display = ''; $('#rtRes').textContent = ''; rtBuild(s); });
+})();
+
+/* <<<rotate */
 /* ================= EXTRACT IMAGES ================= */
 initSingle('extract');
 function imgObjToCanvas(o) {
