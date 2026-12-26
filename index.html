@@ -344,6 +344,49 @@ table.tbpre td:focus,table.tbpre th:focus{background:var(--accent-soft)}
 .tabsbar{padding:8px 10px 0;gap:4px}.tab{border-radius:10px 10px 0 0;font-weight:500}.tab.active,.tab.on,.tab.cur{background:var(--panel);color:var(--text);box-shadow:inset 0 2px 0 var(--accent)}
 .vbar{gap:6px}.vbar .grp>select#vZoom{width:84px}.vbar .grp>select#vRotScope{width:72px}
 /* <<<css-toolbar2 */
+/* >>>css-ui2 */
+kbd{display:inline-block;font:600 11px/1 ui-monospace,Consolas,monospace;background:var(--panel2);border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:3px 6px;color:var(--muted)}
+.ic2{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ic2.sm{width:15px;height:15px}.ic2.big{width:22px;height:22px}
+nav .ico.svg{display:inline-flex;width:20px;justify-content:center;color:var(--muted)}nav button.active .ico.svg,nav button:hover .ico.svg{color:var(--accent)}
+nav button{border-radius:9px;padding:7px 10px;font-weight:500}nav button.active{box-shadow:inset 3px 0 0 var(--accent)}
+nav .grp{font-size:10.5px;letter-spacing:.09em;font-weight:700;color:var(--muted);padding:14px 10px 4px}
+header{box-shadow:0 1px 0 var(--border);position:relative;z-index:6}
+#palBtn{gap:7px;color:var(--muted)}#palBtn span{font-weight:500}#palBtn:hover{color:var(--text)}
+.tool>h1{font-size:25px;font-weight:750;letter-spacing:-.015em}.tool>.sub{font-size:14px;max-width:760px}
+.drop{border-radius:16px;border-width:2px;background:linear-gradient(180deg,var(--panel),var(--panel2));padding:34px 20px}
+.drop .big{width:64px;height:64px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:28px}
+.drop:hover,.drop.over{transform:translateY(-1px);box-shadow:0 8px 24px -14px var(--accent)}
+.card{border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -18px rgba(0,0,0,.35)}
+.fileinfo{border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.btn{transition:background .12s,border-color .12s,box-shadow .12s,transform .06s}.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 92%,#fff),var(--accent));box-shadow:0 1px 2px rgba(0,0,0,.2),0 6px 14px -8px var(--accent)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid color-mix(in srgb,var(--focus) 55%,transparent);outline-offset:1px}
+.result:not(:empty){display:block;background:color-mix(in srgb,var(--ok) 11%,var(--panel));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--border));border-radius:10px;padding:10px 14px}
+.homesearch{display:flex;align-items:center;gap:10px;margin:18px 0 12px;padding:10px 14px;background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.homesearch:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.homesearch .hs-ic{color:var(--muted);display:flex}
+.homesearch input{flex:1;border:0;background:none;font-size:15px;padding:2px;outline:none}
+.pinrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
+.pinchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:var(--panel);border-radius:999px;padding:6px 13px 6px 10px;cursor:pointer;font-weight:500}.pinchip:hover{border-color:var(--accent);color:var(--accent)}
+.gridlabel{margin:18px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tcard{position:relative;border-radius:14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}.tcard .ico.svg{width:42px;height:42px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.tcard .pinbtn{position:absolute;top:10px;right:12px;color:var(--muted);font-size:17px;opacity:0;transition:.12s}.tcard:hover .pinbtn,.tcard.pinned .pinbtn{opacity:1}.tcard.pinned .pinbtn{color:#e0a100}.pinbtn:hover{color:#e0a100}
+#palette{align-items:flex-start;padding-top:12vh}
+.pal{width:min(620px,100%);background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 30px 80px -20px rgba(0,0,0,.55);overflow:hidden}
+.pal-top{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);color:var(--muted)}.pal-top input{flex:1;border:0;background:none;font-size:17px;outline:none;color:var(--text)}
+#palList{max-height:min(52vh,420px);overflow:auto;padding:6px}
+.pal-row{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;cursor:pointer}.pal-row.sel{background:var(--accent-soft)}.pal-row.sel b{color:var(--accent)}
+.pal-ic{width:34px;height:34px;border-radius:9px;background:var(--panel2);display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}.pal-row.sel .pal-ic{background:var(--panel);color:var(--accent)}
+.pal-foot{padding:8px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.keygrid{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;align-items:center}.keygrid .kk{white-space:nowrap}.keygrid kbd{margin-right:3px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}.choice{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--border);background:var(--panel);border-radius:11px;padding:11px 12px;cursor:pointer;font-weight:500}.choice:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+@media (max-width:560px){.choices{grid-template-columns:1fr}}
+#ui2Snack{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:none;align-items:center;gap:14px;background:#1f2229;color:#fff;padding:11px 14px 11px 18px;border-radius:12px;box-shadow:0 14px 40px -10px rgba(0,0,0,.6);z-index:80;font-weight:500}
+#ui2Snack button{background:none;border:0;color:#ffb3b5;font-weight:700;cursor:pointer;padding:2px 6px;border-radius:6px}#ui2Snack button:hover{background:rgba(255,255,255,.1)}
+#vThumbs>div{position:relative;border-radius:10px;padding:6px 6px 4px;margin-bottom:8px;transition:background .12s}#vThumbs>div:hover{background:var(--panel2)}#vThumbs>div.dragging{opacity:.35}
+#vThumbs>div.dbefore::before,#vThumbs>div.dafter::after{content:"";position:absolute;left:4px;right:4px;height:4px;border-radius:2px;background:var(--accent)}#vThumbs>div.dbefore::before{top:-5px}#vThumbs>div.dafter::after{bottom:-5px}
+#vThumbs .tbtns{position:absolute;top:8px;right:8px;display:none;flex-direction:column;gap:4px}#vThumbs>div:hover .tbtns{display:flex}
+#vThumbs .tbtns button{width:26px;height:26px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.2)}#vThumbs .tbtns button:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}#vThumbs .tbtns .ic2{width:14px;height:14px}
+/* <<<css-ui2 */
 </style>
 </head>
 <body>
@@ -1161,6 +1204,7 @@ function el(tag, attrs = {}, ...kids) {
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') e.className = v;
     else if (k === 'style') e.style.cssText = v;
+    else if (k === 'html') e.innerHTML = v;
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
   }
@@ -2989,7 +3033,7 @@ function orgRender() {
         el('button', { class: 'btn sm', title: 'Rotate left', onclick: ev => { ev.stopPropagation(); it.rot = (it.rot + 270) % 360; orgRender(); } }, '⟲'),
         el('button', { class: 'btn sm', title: 'Rotate right', onclick: ev => { ev.stopPropagation(); it.rot = (it.rot + 90) % 360; orgRender(); } }, '⟳'),
         el('button', { class: 'btn sm', title: 'Duplicate', onclick: ev => { ev.stopPropagation(); O.items.splice(k + 1, 0, { ...it, uid: oUid++ }); orgRender(); } }, '⧉'),
-        el('button', { class: 'btn sm', title: 'Delete', onclick: ev => { ev.stopPropagation(); O.items.splice(k, 1); O.sel.delete(it.uid); orgRender(); } }, '🗑')));
+        el('button', { class: 'btn sm', title: 'Delete', onclick: ev => { ev.stopPropagation(); const snap = [...O.items]; O.items.splice(k, 1); O.sel.delete(it.uid); orgRender(); UI2.snack('Page deleted.', 'Undo', () => { O.items = snap; orgRender(); }); } }, '🗑')));
     card.addEventListener('click', ev => {
       if (ev.shiftKey && O.last != null) { const a = O.items.findIndex(x => x.uid === O.last); const [s, e2] = [Math.min(a, k), Math.max(a, k)]; for (let j = s; j <= e2; j++) O.sel.add(O.items[j].uid); }
       else if (ev.ctrlKey || ev.metaKey) { O.sel.has(it.uid) ? O.sel.delete(it.uid) : O.sel.add(it.uid); }
@@ -3027,7 +3071,7 @@ $('#oSelAll').onclick = () => { O.items.forEach(x => O.sel.add(x.uid)); orgRende
 $('#oSelNone').onclick = () => { O.sel.clear(); orgRender(); };
 $('#oRotL').onclick = () => { if (needSel()) { selItems().forEach(x => x.rot = (x.rot + 270) % 360); orgRender(); } };
 $('#oRotR').onclick = () => { if (needSel()) { selItems().forEach(x => x.rot = (x.rot + 90) % 360); orgRender(); } };
-$('#oDel').onclick = () => { if (needSel()) { O.items = O.items.filter(x => !O.sel.has(x.uid)); O.sel.clear(); orgRender(); } };
+$('#oDel').onclick = () => { if (needSel()) { const snap = [...O.items], n = O.sel.size; O.items = O.items.filter(x => !O.sel.has(x.uid)); O.sel.clear(); orgRender(); UI2.snack(`${n} page${n > 1 ? 's' : ''} deleted.`, 'Undo', () => { O.items = snap; orgRender(); }); } };
 $('#oDup').onclick = () => { if (!needSel()) return; const out = []; O.items.forEach(x => { out.push(x); if (O.sel.has(x.uid)) out.push({ ...x, uid: oUid++ }); }); O.items = out; orgRender(); };
 $('#oRev').onclick = () => { O.items.reverse(); orgRender(); };
 $('#oBlank').onclick = () => { const s = selItems(); const at = s.length ? O.items.indexOf(s[s.length - 1]) + 1 : O.items.length; const ref = s[s.length - 1] || O.items[O.items.length - 1]; O.items.splice(at, 0, { uid: oUid++, blank: true, rot: 0, like: ref && !ref.blank ? ref : null }); orgRender(); };
@@ -5716,6 +5760,205 @@ window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => { e.preventDefault(); if ($('#t-home').classList.contains('show') || $('#t-view').classList.contains('show')) dropToList(e).then(openFilesInTabs); });
 buildNav();
 go('home');
+/* >>>ui2 */
+/* ================= UI v2: search palette, shortcuts, home, tool icons, settings memory, page manager ================= */
+const UI2 = {};
+UI2.IC = {
+  home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', view: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  organize: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  rotate: '<path d="M21 2v6h-6"/><path d="M20.5 13a9 9 0 1 1-2.6-6.4L21 8"/>', forms: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  mkform: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 10v4M12 12h5"/>', print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  compare: '<rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/>', merge: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8M8 12h8"/>',
+  split: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>', compress: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
+  crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/>', scan: '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4zM19 15l.8 2 2 .8-2 .8L19 20.6l-.8-2-2-.8 2-.8z"/>',
+  img2pdf: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>', ocrpdf: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="11.5" cy="11.5" r="3.5"/><path d="M14.2 14.2L17 17"/>',
+  tables: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>', pdf2word: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13l1.5 5L12 14l2.5 4L16 13"/>',
+  pdf2ppt: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/>', ocr: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 9h8M8 12h8M8 15h5"/>',
+  pdf2img: '<rect x="2" y="6" width="14" height="14" rx="2"/><path d="M8 3h12a2 2 0 0 1 2 2v12"/><circle cx="7" cy="11" r="1.5"/><path d="M16 17l-3-3-7 6"/>', extract: '<rect x="3" y="3" width="18" height="14" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 13l-4-4-7 8M12 21v-3m0 3l-2-2m2 2l2-2"/>',
+  text: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>', watermark: '<path d="M12 2.7s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z"/>', pagenum: '<path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/>',
+  meta: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.2"/>', protect: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>', sanitize: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>', batch: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
+};
+UI2.svg = (k, cls = 'ic2') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${UI2.IC[k] || UI2.IC.merge}</svg>`;
+UI2.snack = (msg, label, fn, ms = 9000) => {
+  let b = $('#ui2Snack'); if (!b) { b = el('div', { id: 'ui2Snack' }); document.body.append(b); }
+  b.innerHTML = ''; b.append(el('span', {}, msg)); if (label) b.append(el('button', { onclick: () => { b.style.display = 'none'; fn(); } }, label));
+  b.style.display = 'flex'; clearTimeout(UI2.snT); UI2.snT = setTimeout(() => b.style.display = 'none', ms);
+};
+/* ---- tool icons in the menu and on the home cards ---- */
+UI2.icons = () => {
+  $$('nav button[data-nav] .ico').forEach(sp => { sp.innerHTML = UI2.svg(sp.parentElement.dataset.nav); sp.classList.add('svg'); });
+  const ids = TOOLS.filter(t => t[0] !== 'home').map(t => t[0]);
+  $$('#homeGrid .tcard').forEach((c, i) => { const d = c.querySelector('.ico'); if (d && ids[i]) { d.innerHTML = UI2.svg(ids[i], 'ic2 big'); d.classList.add('svg'); c.dataset.tool = ids[i]; } });
+};
+/* ---- pinned tools ---- */
+UI2.pins = () => { try { return JSON.parse(localStorage.getItem('pdfstudio.pins') || '[]'); } catch (e) { return []; } };
+UI2.setPins = a => { try { localStorage.setItem('pdfstudio.pins', JSON.stringify(a)); } catch (e) { } };
+UI2.home = () => {
+  const home = $('#t-home'), grid = $('#homeGrid'); if ($('#homeTop')) return;
+  const search = el('div', { class: 'homesearch' }, el('span', { class: 'hs-ic', html: UI2.svg('search') }), el('input', { type: 'text', id: 'homeSearch', placeholder: 'Search tools… (try “crop”, “word”, “compress”)', autocomplete: 'off' }), el('kbd', {}, 'Ctrl K'));
+  const pins = el('div', { id: 'homePins', class: 'pinrow' });
+  const top = el('div', { id: 'homeTop' }, search, pins); grid.parentElement.insertBefore(top, grid);
+  const lbl = el('h3', { class: 'gridlabel' }, 'All tools'); grid.parentElement.insertBefore(lbl, grid); grid.style.marginTop = '8px';
+  $$('.tcard', grid).forEach(c => {
+    const id = c.dataset.tool; if (!id) return;
+    c.append(el('span', { class: 'pinbtn', title: 'Pin to the top of this page', onclick: ev => { ev.stopPropagation(); const p = UI2.pins(); const k = p.indexOf(id); k < 0 ? p.push(id) : p.splice(k, 1); UI2.setPins(p); UI2.renderPins(); } }, '☆'));
+  });
+  UI2.renderPins();
+  const inp = $('#homeSearch');
+  const filt = () => { const q = inp.value.trim().toLowerCase(); let n = 0; $$('.tcard', grid).forEach(c => { const t = TOOLS.find(x => x[0] === c.dataset.tool); const hit = !q || UI2.score(t, q) > 0; c.style.display = hit ? '' : 'none'; if (hit) n++; }); lbl.textContent = q ? (n ? `${n} match${n > 1 ? 'es' : ''}` : 'No tool matches that') : 'All tools'; $('#homePins').style.display = q ? 'none' : ''; };
+  inp.addEventListener('input', filt);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = $$('.tcard', grid).find(x => x.style.display !== 'none'); if (c) go(c.dataset.tool); } });
+};
+UI2.renderPins = () => {
+  const box = $('#homePins'); if (!box) return; const pins = UI2.pins().filter(id => TOOLS.some(t => t[0] === id)); box.innerHTML = '';
+  $$('#homeGrid .tcard').forEach(c => { const on = pins.includes(c.dataset.tool); c.classList.toggle('pinned', on); const b = c.querySelector('.pinbtn'); if (b) b.textContent = on ? '★' : '☆'; });
+  if (!pins.length) { box.style.display = 'none'; return; } box.style.display = '';
+  box.append(el('span', { class: 'hint' }, '★ Pinned'));
+  pins.forEach(id => { const t = TOOLS.find(x => x[0] === id); box.append(el('button', { class: 'pinchip', onclick: () => go(id), html: UI2.svg(id) + '<span>' + escHtml(t[2]) + '</span>' })); });
+};
+/* ---- search palette (Ctrl+K) ---- */
+UI2.score = (t, q) => {
+  const name = t[2].toLowerCase(), desc = (t[3] || '').toLowerCase(), grp = (t[4] || '').toLowerCase(); q = q.toLowerCase(); if (!q) return 1;
+  if (name.startsWith(q)) return 6; if (name.split(/[\s/→&-]+/).some(w => w.startsWith(q))) return 5; if (name.includes(q)) return 4; if (desc.includes(q)) return 3; if (grp.includes(q)) return 2;
+  let i = 0; for (const ch of name) if (ch === q[i]) i++; return i === q.length ? 1 : 0;
+};
+UI2.palItems = async q => {
+  const out = [];
+  for (const t of TOOLS) { const s = UI2.score(t, q); if (s > 0) out.push({ s, id: t[0], ic: t[0], name: t[2], desc: t[3] || 'Home', run: () => go(t[0]) }); }
+  const acts = [
+    { name: 'Open a PDF…', desc: 'Pick a file to view and edit', ic: 'view', run: () => { go('view'); openViewerPicker(); } },
+    { name: 'Switch light / dark theme', desc: 'Change the look of the app', ic: 'watermark', run: () => $('#themeBtn').click() },
+    { name: 'Keyboard shortcuts', desc: 'Show the list (press ? any time)', ic: 'forms', run: () => UI2.showKeys() }];
+  for (const a of acts) { const s = UI2.score([0, 0, a.name, a.desc, ''], q); if (s > 0) out.push({ s: s - 0.5, ...a }); }
+  if (q) { try { for (const r of (await idb.all()).sort((a, b) => b.time - a.time)) if (r.name.toLowerCase().includes(q.toLowerCase())) out.push({ s: 3.5, name: r.name, desc: 'Recent file · ' + ago(r.time), ic: 'view', run: () => { go('view'); openRecent(r); } }); } catch (e) { } }
+  return out.sort((a, b) => b.s - a.s).slice(0, 12);
+};
+UI2.palOpen = async () => {
+  let m = $('#palette');
+  if (!m) {
+    m = el('div', { class: 'modal-bg', id: 'palette' }, el('div', { class: 'pal' }, el('div', { class: 'pal-top' }, el('span', { html: UI2.svg('search') }), el('input', { id: 'palQ', type: 'text', placeholder: 'Search tools and actions…', autocomplete: 'off' }), el('kbd', {}, 'Esc')), el('div', { id: 'palList' }), el('div', { class: 'pal-foot' }, '↑ ↓ to move · Enter to open')));
+    document.body.append(m); m.addEventListener('mousedown', e => { if (e.target === m) m.classList.remove('show'); });
+    const q = $('#palQ'); UI2.palSel = 0;
+    const draw = async () => {
+      const items = await UI2.palItems(q.value.trim()); UI2.palCur = items; UI2.palSel = Math.min(UI2.palSel, Math.max(0, items.length - 1)); const L = $('#palList'); L.innerHTML = '';
+      items.forEach((it, i) => L.append(el('div', { class: 'pal-row' + (i === UI2.palSel ? ' sel' : ''), onmouseenter: () => { UI2.palSel = i; $$('.pal-row', L).forEach((r, j) => r.classList.toggle('sel', j === i)); }, onclick: () => { m.classList.remove('show'); it.run(); } }, el('span', { class: 'pal-ic', html: UI2.svg(it.ic) }), el('div', {}, el('b', {}, it.name), el('div', { class: 'hint' }, it.desc)))));
+      if (!items.length) L.append(el('div', { class: 'hint', style: 'padding:14px' }, 'Nothing matches. Try another word.'));
+    };
+    UI2.palDraw = draw; q.addEventListener('input', () => { UI2.palSel = 0; draw(); });
+    q.addEventListener('keydown', e => {
+      const n = (UI2.palCur || []).length;
+      if (e.key === 'ArrowDown') { e.preventDefault(); UI2.palSel = (UI2.palSel + 1) % Math.max(1, n); draw(); } else if (e.key === 'ArrowUp') { e.preventDefault(); UI2.palSel = (UI2.palSel - 1 + n) % Math.max(1, n); draw(); }
+      else if (e.key === 'Enter') { e.preventDefault(); const it = (UI2.palCur || [])[UI2.palSel]; if (it) { m.classList.remove('show'); it.run(); } }
+    });
+  }
+  m.classList.add('show'); const q = $('#palQ'); q.value = ''; UI2.palSel = 0; await UI2.palDraw(); q.focus();
+};
+/* ---- keyboard shortcuts panel ---- */
+UI2.showKeys = () => {
+  let m = $('#keysModal');
+  if (!m) {
+    const rows = [['Ctrl K', 'Search tools and actions'], ['?', 'This list'], ['Ctrl O', 'Open a PDF'], ['Ctrl S', 'Save'], ['Ctrl Shift S', 'Save as a copy'], ['Ctrl P', 'Print'], ['Ctrl F', 'Search in the document'], ['Ctrl Z / Ctrl Y', 'Undo / redo'], ['Del', 'Delete the selected item'], ['Ctrl + / Ctrl −', 'Zoom in / out'], ['F5', 'Full-screen presentation'],
+      ['V', 'Select'], ['E', 'Edit text'], ['T', 'Add text'], ['D', 'Draw'], ['H / U / K', 'Highlight / underline / strike'], ['R / O / L / A', 'Rectangle / circle / line / arrow'], ['N', 'Sticky note'], ['W / X', 'White-out / redact']];
+    m = el('div', { class: 'modal-bg', id: 'keysModal' }, el('div', { class: 'modal' }, el('h2', { style: 'margin:0 0 10px' }, 'Keyboard shortcuts'), el('div', { class: 'keygrid' }, ...rows.flatMap(([k, d]) => [el('span', { class: 'kk', html: k.split(' ').map(x => ['/', '+', '−'].includes(x) ? ' ' + x + ' ' : '<kbd>' + x + '</kbd>').join('') }), el('span', {}, d)])), el('div', { class: 'actions', style: 'margin-top:14px' }, el('button', { class: 'btn', onclick: () => m.classList.remove('show') }, 'Close'))));
+    document.body.append(m); m.addEventListener('mousedown', e => { if (e.target === m) m.classList.remove('show'); });
+  }
+  m.classList.add('show');
+};
+window.addEventListener('keydown', e => {
+  const inField = /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '') || (e.target && e.target.isContentEditable);
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); UI2.palOpen(); return; }
+  if (e.key === '?' && !inField && !e.ctrlKey && !e.metaKey) { e.preventDefault(); UI2.showKeys(); }
+}, true);
+/* ---- drop a file anywhere on Home: ask what to do ---- */
+UI2.chooser = files => {
+  const pdfs = files.filter(x => /\.pdf$/i.test(x.file.name) || x.file.type === 'application/pdf'), imgs = files.filter(x => /^image\//.test(x.file.type) || /\.(png|jpe?g|webp|bmp)$/i.test(x.file.name));
+  if (!pdfs.length && !imgs.length) return toast('Drop a PDF or an image.', true);
+  const opts = []; const fs = a => a.map(x => x.file);
+  if (pdfs.length) { opts.push(['view', 'Open to view and edit', () => openFilesInTabs(pdfs), pdfs]);
+    if (pdfs.length > 1) opts.push(['merge', 'Merge into one PDF', () => UI2.feed('merge', fs(pdfs)), pdfs]);
+    const one = pdfs.slice(0, 1); for (const [id, label] of [['compress', 'Compress (make smaller)'], ['ocrpdf', 'Make searchable (OCR)'], ['pdf2word', 'Convert to Word'], ['split', 'Split or extract pages'], ['rotate', 'Rotate pages'], ['crop', 'Crop pages'], ['protect', 'Add a password'], ['sanitize', 'Remove hidden data']]) opts.push([id, label + (pdfs.length > 1 ? ' (first file)' : ''), () => UI2.feed(id, fs(one)), one]); }
+  if (imgs.length) { opts.push(['img2pdf', 'Turn into a PDF', () => UI2.feed('img2pdf', fs(imgs)), imgs]); opts.push(['ocr', 'Read the text → Word / Excel', () => UI2.feed('ocr', fs(imgs.slice(0, 1))), imgs]); }
+  let m = $('#chooser'); if (m) m.remove();
+  m = el('div', { class: 'modal-bg show', id: 'chooser' }, el('div', { class: 'modal' }, el('h2', { style: 'margin:0 0 4px' }, 'What do you want to do?'), el('p', { class: 'hint', style: 'margin:0 0 12px' }, files.length > 1 ? `${files.length} files dropped` : files[0].file.name),
+    el('div', { class: 'choices' }, ...opts.map(([id, label, fn]) => el('button', { class: 'choice', onclick: () => { m.remove(); fn(); }, html: UI2.svg(id) + '<span>' + escHtml(label) + '</span>' }))), el('div', { class: 'actions', style: 'margin-top:12px' }, el('button', { class: 'btn', onclick: () => m.remove() }, 'Cancel'))));
+  document.body.append(m); m.addEventListener('mousedown', e => { if (e.target === m) m.remove(); });
+};
+UI2.feed = (tool, files) => {
+  go(tool); const zone = $(`[data-drop="${tool}"]`); if (!zone) return;
+  setTimeout(() => { const dt = new DataTransfer(); files.forEach(f => dt.items.add(f)); zone.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }, 60);
+};
+window.addEventListener('drop', e => { if ($('#t-home').classList.contains('show') && !e.target.closest('#homeDrop') && e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); e.stopImmediatePropagation(); dropToList(e).then(UI2.chooser); } }, true);
+/* ---- remember each tool's last-used settings ---- */
+UI2.memKey = id => 'pdfstudio.set.' + id;
+UI2.memOK = n => n.id && /^(SELECT|INPUT)$/.test(n.tagName) && (n.tagName === 'SELECT' || ['checkbox', 'radio', 'number', 'range', 'color'].includes(n.type)) && !n.closest('#t-view,.modal-bg,#t-home') && n.closest('section.tool') && !/range|page|pass|pw|name|from|to$/i.test(n.id);
+UI2.memRestore = () => {
+  $$('section.tool').forEach(sec => {
+    if (['t-view', 't-home'].includes(sec.id)) return; let map = {}; try { map = JSON.parse(localStorage.getItem(UI2.memKey(sec.id)) || '{}'); } catch (e) { }
+    for (const [id, v] of Object.entries(map)) { const n = document.getElementById(id); if (!n || !UI2.memOK(n)) continue; let ch = false;
+      if (n.type === 'checkbox' || n.type === 'radio') { if (n.checked !== !!v) { n.checked = !!v; ch = true; } } else if (n.tagName === 'SELECT') { if ([...n.options].some(o => o.value === String(v)) && n.value !== String(v)) { n.value = v; ch = true; } } else if (String(n.value) !== String(v)) { n.value = v; ch = true; }
+      if (ch) try { n.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { } }
+  });
+};
+document.addEventListener('change', e => {
+  const n = e.target; if (!UI2.memOK(n)) return; const sec = n.closest('section.tool'); let map = {}; try { map = JSON.parse(localStorage.getItem(UI2.memKey(sec.id)) || '{}'); } catch (x) { }
+  map[n.id] = (n.type === 'checkbox' || n.type === 'radio') ? n.checked : n.value; try { localStorage.setItem(UI2.memKey(sec.id), JSON.stringify(map)); } catch (x) { }
+}, true);
+/* ---- page manager in the viewer's thumbnail sidebar ---- */
+UI2.remapOutline = (list, map) => (list || []).map(it => ({ ...it, page: it.page == null ? it.page : (map.has(it.page) ? map.get(it.page) : null), children: UI2.remapOutline(it.children, map) }));
+UI2.reload = async (bytes, annots, outline, keepScroll) => {
+  const st = $('#vPages').scrollTop, old = V.pdf, pdf = await openPdfJs(bytes, V.name), vps = [];
+  for (let i = 1; i <= pdf.numPages; i++) vps.push((await pdf.getPage(i)).getViewport({ scale: 1 }));
+  Object.assign(V, { pdf, bytes, vps, annots, outline, segs: [], textIdx: null, sel: null, undo: [], redo: [] }); try { old.destroy(); } catch (e) { }
+  prCache = null; $('#vThumbs').dataset.for = ''; afterDocLoaded(keepScroll ? st : 0); markDirty();
+};
+UI2.pageOp = async (order, rot, what) => {
+  if (!V.pdf) return; finishEdit();
+  const snap = { bytes: V.bytes, annots: V.annots, outline: V.outline }, n = V.vps.length, kept = new Set(order);
+  const lost = [...Array(n).keys()].filter(i => !kept.has(i) && V.annots[i] && V.annots[i].length);
+  if (lost.length && !confirm(`Page ${lost[0] + 1} has edits that are not saved yet. Delete it anyway?`)) return;
+  for (const i of Object.keys(rot)) if (V.annots[i] && V.annots[i].length) return toast(`Page ${+i + 1} has edits that are not saved yet. Save (Ctrl+S) first, then rotate it.`, true, 6000);
+  if (!order.length) return toast('A PDF needs at least one page.', true);
+  await guarded(async () => {
+    const doc = await openPdfLib(V.bytes), ps = doc.getPages(); for (let i = ps.length - 1; i >= 0; i--) doc.removePage(i);
+    for (const oi of order) { const p = ps[oi], r = rot[oi] || 0; if (r) p.setRotation(PDFLib.degrees((((p.getRotation().angle + r) % 360) + 360) % 360)); doc.addPage(p); }
+    if (order.length < n) collectGarbage(doc);
+    const map = new Map(order.map((oi, k) => [oi, k]));
+    await UI2.reload(await doc.save(), order.map(oi => V.annots[oi] || []), UI2.remapOutline(V.outline, map), true);
+  }, 'Updating pages…');
+  UI2.snack(what, 'Undo', () => guarded(() => UI2.reload(snap.bytes, snap.annots, snap.outline, true), 'Restoring…'));
+};
+UI2.decorate = () => {
+  const box = $('#vThumbs'); if (!box) return;
+  [...box.children].forEach(d => {
+    if (d.dataset.ui2) return; d.dataset.ui2 = 1; d.draggable = true;
+    const i = () => +d.dataset.i;
+    d.append(el('div', { class: 'tbtns' },
+      el('button', { title: 'Rotate left', html: UI2.svg('rotate'), onclick: ev => { ev.stopPropagation(); UI2.pageOp([...Array(V.vps.length).keys()], { [i()]: -90 }, `Page ${i() + 1} rotated left.`); } }),
+      el('button', { title: 'Rotate right', html: UI2.svg('rotate'), onclick: ev => { ev.stopPropagation(); UI2.pageOp([...Array(V.vps.length).keys()], { [i()]: 90 }, `Page ${i() + 1} rotated right.`); } }),
+      el('button', { title: 'Delete this page', class: 'del', html: '✕', onclick: ev => { ev.stopPropagation(); UI2.pageOp([...Array(V.vps.length).keys()].filter(k => k !== i()), {}, `Page ${i() + 1} deleted.`); } })));
+    d.querySelector('.tbtns button').firstChild.style.transform = 'scaleX(-1)';
+    d.addEventListener('dragstart', e => { UI2.dragFrom = i(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'page'); d.classList.add('dragging'); });
+    d.addEventListener('dragend', () => { d.classList.remove('dragging'); $$('#vThumbs .dbefore,#vThumbs .dafter').forEach(x => x.classList.remove('dbefore', 'dafter')); UI2.dragFrom = null; });
+    d.addEventListener('dragover', e => { if (UI2.dragFrom == null) return; e.preventDefault(); const r = d.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2; d.classList.toggle('dafter', after); d.classList.toggle('dbefore', !after); });
+    d.addEventListener('dragleave', () => d.classList.remove('dbefore', 'dafter'));
+    d.addEventListener('drop', e => {
+      if (UI2.dragFrom == null) return; e.preventDefault(); e.stopPropagation(); const from = UI2.dragFrom, to = i(), after = d.classList.contains('dafter'); d.classList.remove('dbefore', 'dafter');
+      let at = to + (after ? 1 : 0); const order = [...Array(V.vps.length).keys()].filter(k => k !== from); if (from < at) at--; order.splice(at, 0, from);
+      if (order.every((v, k) => v === k)) return; UI2.pageOp(order, {}, `Page ${from + 1} moved.`);
+    });
+  });
+};
+{ const _bt = buildThumbs; buildThumbs = async function () { await _bt.apply(this, arguments); UI2.decorate(); }; }
+/* ---- start-up ---- */
+(function ui2init() {
+  const hb = el('button', { class: 'btn sm', id: 'palBtn', title: 'Search tools and actions (Ctrl+K)', onclick: () => UI2.palOpen(), html: UI2.svg('search', 'ic2 sm') + '<span>Search</span><kbd>Ctrl K</kbd>' });
+  $('#themeBtn').insertAdjacentElement('beforebegin', hb);
+  UI2.icons(); UI2.home(); UI2.memRestore();
+})();
+
+/* <<<ui2 */
 window.PDFStudio = { V, O, S, M, I, openInViewer };
 </script>
 </body>
